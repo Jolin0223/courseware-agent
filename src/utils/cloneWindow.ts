@@ -7,6 +7,9 @@ import { useCoursewareStore } from '../store/coursewareStore';
 import { buildVideoLessonHTML } from '../components/VideoCourseware/workflow';
 import toast from './toast';
 
+// Use known resource metadata, never infer unsupported capability from a parse/network error.
+export const isVideoCloneSource = (courseware: Courseware) => Boolean(courseware.videoProjectId) || courseware.type === '视频互动课件';
+
 interface CloneRequest { courseware: Courseware; project?: VideoProject; }
 
 export async function openCloneWindow(courseware: Courseware, version: string) {

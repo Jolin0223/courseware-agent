@@ -1,6 +1,6 @@
 {
-  "release": "20261129-video-generation-progress",
+  "release": "20261129-video-clone-unavailable",
   "date": "2026-11-29",
-  "description": "视频课件四阶段模拟进度；移除片段数量；未完成最高99%，结果返回后100%",
+  "description": "视频互动课件一键同款暂未开放提示与新建出口；保留普通课件同款流程",
   "demoOnly": true
 }

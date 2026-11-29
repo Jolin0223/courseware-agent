@@ -11,13 +11,14 @@ import WukongFlowPage from './pages/WukongFlowPage';
 import EditorDrawer from './components/Layout/EditorDrawer';
 import InspirationAssistant from './components/Generator/InspirationAssistant';
 import CoursewareEntryLoading, { type CoursewareEntryLoadingMode } from './components/common/CoursewareEntryLoading';
+import VideoCloneUnavailable from './components/common/VideoCloneUnavailable';
 import GlobalLoadingOverlay from './components/common/GlobalLoadingOverlay';
 import { useUIStore } from './store/uiStore';
 import { useConversationStore, getFrameworkForCourseware } from './store/conversationStore';
 import { useCoursewareStore } from './store/coursewareStore';
 import { CLONE_COURSEWARE_PROMPT } from './constants/cloneCourseware';
 import toast from './utils/toast';
-import { createWindowClone, readCloneRequest } from './utils/cloneWindow';
+import { createWindowClone, readCloneRequest, isVideoCloneSource } from './utils/cloneWindow';
 import { videoProjectStorage } from './store/videoProjectStorage';
 
 const NO_PERMISSION_ICON = 'https://aigc-material.xdf.cn/lingguang-aigc/material/chenjialing12/0yfywsZi-2fc4cc73-45eb-4d17-9c50-89c25838bf23.png';
@@ -49,6 +50,17 @@ function AppContent() {
   const coursewares = useCoursewareStore((s) => s.coursewares);
   const showNoPermissionPage = isNoPermissionQuery(location.search);
 
+  const showVideoCloneUnavailable = new URLSearchParams(location.search).get('demoEntry') === 'video-clone-unavailable';
+  const showVideoCloneNotice = useCallback(() => {
+    closePreview();
+    setEntryLoading(null);
+    setSidebarCollapsed(false);
+    navigate('/?demoEntry=video-clone-unavailable', {replace:true});
+  }, [closePreview, setSidebarCollapsed, navigate]);
+  useEffect(() => {
+    if(showVideoCloneUnavailable){closePreview();setSidebarCollapsed(false);}
+  }, [showVideoCloneUnavailable, closePreview, setSidebarCollapsed]);
+
   useEffect(() => {
     const token = new URLSearchParams(location.search).get('cloneRequest');
     if (!token) return;
@@ -57,6 +69,7 @@ function AppContent() {
     void readCloneRequest(token).then(request => {
       if (cancelled) return;
       if (!request) { toast('同款课件暂未加载，请从原课件重新打开'); setEntryLoading(null); return; }
+      if(request.project || isVideoCloneSource(request.courseware)){showVideoCloneNotice();return;}
       const clone = createWindowClone(request);
       setSidebarCollapsed(false);
       openPreview(clone.coursewareId, 'v1');
@@ -66,7 +79,7 @@ function AppContent() {
       void videoProjectStorage.removeItem(`clone-request-${token}`);
     }).catch(() => { if (!cancelled) { setEntryLoading(null); toast('同款课件加载失败，请重试'); } });
     return () => { cancelled = true; };
-  }, [location.search, navigate, openPreview, setPendingAssistantPrompt, setSidebarCollapsed]);
+  }, [location.search, navigate, openPreview, setPendingAssistantPrompt, setSidebarCollapsed, showVideoCloneNotice]);
 
   useEffect(() => {
     const clearPointerFocus = (event: PointerEvent) => {
@@ -88,6 +101,7 @@ function AppContent() {
 
     const cw = coursewares.find(c => c.id === cloneCoursewareId);
     if (!cw) return;
+    if(isVideoCloneSource(cw)){showVideoCloneNotice();return;}
 
     const pendingKey = `clone:${cloneCoursewareId}`;
     if (pendingEntryKeyRef.current === pendingKey) return;
@@ -117,7 +131,7 @@ function AppContent() {
         pendingEntryKeyRef.current = null;
       }
     };
-  }, [coursewares, createCloneConversation, closePreview, navigate, openPreview, setPendingAssistantPrompt, setSidebarCollapsed]);
+  }, [coursewares, createCloneConversation, closePreview, navigate, openPreview, setPendingAssistantPrompt, setSidebarCollapsed, showVideoCloneNotice]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -164,6 +178,7 @@ function AppContent() {
       if (e.data?.type === 'clone-courseware' && typeof e.data.coursewareId === 'number') {
         const cw = coursewares.find(c => c.id === e.data.coursewareId);
         if (!cw) return;
+        if(isVideoCloneSource(cw)){showVideoCloneNotice();return;}
         const framework = getFrameworkForCourseware(cw.id);
         const clone = createCloneConversation(cw.title, framework, cw.htmlContent);
         openPreview(clone.coursewareId, 'v1');
@@ -174,7 +189,7 @@ function AppContent() {
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [coursewares, createCloneConversation, navigate, openPreview, setPendingAssistantPrompt]);
+  }, [coursewares, createCloneConversation, navigate, openPreview, setPendingAssistantPrompt, showVideoCloneNotice]);
 
   const handleApplyAssistantPrompt = useCallback((prompt: string) => {
     setPendingAssistantPrompt(prompt);
@@ -189,7 +204,7 @@ function AppContent() {
     <InspirationAssistant
       onApplyPrompt={handleApplyAssistantPrompt}
       isHomePage={location.pathname === '/'}
-      preferExpandedLauncher={location.pathname === '/' && activeConversationId === null}
+      preferExpandedLauncher={!showVideoCloneUnavailable && location.pathname === '/' && activeConversationId === null}
     />
   );
   const coursewareEntryLoadingNode = coursewareEntryLoading && createPortal(
@@ -207,6 +222,13 @@ function AppContent() {
     return <NoPermissionPage />;
   }
 
+  const entryPage = showVideoCloneUnavailable ? <VideoCloneUnavailable onCreate={() => {
+    useConversationStore.getState().setActiveConversation(null);
+    closePreview();
+    setPendingAssistantPrompt('');
+    navigate('/', {replace:true});
+  }}/> : entryLoading ? <CoursewareEntryLoading {...entryLoading} /> : undefined;
+
   if (appMode === 'embedded') {
     return (
       <>
@@ -214,7 +236,7 @@ function AppContent() {
         <EditorDrawer>
           <MainLayout
             embedded
-            pageOverride={entryLoading ? <CoursewareEntryLoading {...entryLoading} /> : undefined}
+            pageOverride={entryPage}
           />
         </EditorDrawer>
         {assistantNode}
@@ -225,7 +247,7 @@ function AppContent() {
 
   return (
     <>
-      <MainLayout pageOverride={entryLoading ? <CoursewareEntryLoading {...entryLoading} /> : undefined} />
+      <MainLayout pageOverride={entryPage} />
       {assistantNode}
       {coursewareEntryLoadingNode}
     </>

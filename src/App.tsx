@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import GenerationProgressReview from './pages/GenerationProgressReview';
 import MainLayout from './components/Layout/MainLayout';
 import GeneratorPage from './pages/GeneratorPage';
 import LibraryPage from './pages/LibraryPage';
@@ -312,6 +313,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/generation-progress" element={<GenerationProgressReview />} />
         <Route path="/" element={<AppContent />}>
           <Route index element={<GeneratorPage />} />
           <Route path="library" element={<LibraryPage />} />

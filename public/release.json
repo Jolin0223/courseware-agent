@@ -1,6 +1,6 @@
 {
-  "release": "20261127-home-permission-loading",
-  "date": "2026-11-27",
-  "description": "首页权限等待骨架；有无视频权限保持稳定布局；无权限展示轻量互动课件说明",
+  "release": "20261129-video-generation-progress",
+  "date": "2026-11-29",
+  "description": "视频课件四阶段模拟进度；移除片段数量；未完成最高99%，结果返回后100%",
   "demoOnly": true
 }

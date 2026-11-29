@@ -233,6 +233,7 @@ function advanceOutlineFlow(p:VideoProject,now:number){
  if(job.kind==='scenes'){
   const ratio=Math.min(1,(now-job.start+job.elapsed)/job.duration);
   const videos=p.assets.filter(a=>a.kind==='video');
+  if(!videos.length){store.start(p.id,'assembly');return;}
   const completed=videos.filter((a,i)=>a.url&&ratio>=(i+1)/Math.max(videos.length,1)).map(a=>a.id);
   const ready=[...new Set([...p.readyAssetIds,...completed])];
   if(ready.length!==p.readyAssetIds.length)store.update(p.id,{readyAssetIds:ready});

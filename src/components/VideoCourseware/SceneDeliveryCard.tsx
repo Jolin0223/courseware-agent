@@ -1,7 +1,7 @@
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Film, Gamepad2, Layers, Play, PencilLine } from 'lucide-react';
+import { Film, Gamepad2, Layers, Play, PencilLine, CheckCircle2, Circle, Loader2, AlertCircle } from 'lucide-react';
 import type { VideoProject } from '../../data/videoCourseware/model';
 import { VideoModal } from './Shared';
 import { runtimeURL, sendRuntimeSettings } from './runtime';
@@ -58,13 +58,33 @@ export function SceneDeliveryList({project,complete=false,version=project.revisi
  </>;
 }
 
-export default function SceneDeliveryCard({project,children}:{project:VideoProject;children?:ReactNode}){
- const assembling=project.phase==='assembling';
- const videos=project.assets.filter(a=>a.kind==='video'),done=videos.filter(a=>project.readyAssetIds.includes(a.id)).length;
- const percent=assembling?85:Math.round(done/Math.max(videos.length,1)*70);
+// Estimated progress shares one clock with all four rows; only the result completes it.
+export const GENERATION_DEMO_DURATION=29000;
+export default function SceneDeliveryCard({project,children,demoElapsedMs}:{project:VideoProject;children?:ReactNode;demoElapsedMs?:number}){
+ const [now,setNow]=useState(Date.now());
+ useEffect(()=>{if(!['scenes-loading','video-loading','assembling'].includes(project.phase))return;const timer=window.setInterval(()=>setNow(Date.now()),300);return()=>clearInterval(timer);},[project.phase]);
+ const stopped=['failed','paused'].includes(project.phase);
+ const jobElapsed=project.job?Math.max(0,(stopped?0:now-project.job.start)+project.job.elapsed):0;
+ // Preserve the common demo clock when its internal job moves from scenes (14s) to assembly (15s).
+ const elapsed=demoElapsedMs??(jobElapsed+(project.job?.kind==='assembly'?14000:0));
+ const percent=project.phase==='ready'?100:Math.min(99,Math.max(0,Math.floor(elapsed/GENERATION_DEMO_DURATION*99)));
+ const step=percent===100?4:Math.min(3,Math.floor(percent/25));
+ const rows=[
+  {title:'视频片段生成',active:'正在生成场景视频',complete:'视频片段已就绪',pending:'按已确认的场景方案生成视频'},
+  {title:'互动课件编排',active:'正在串联视频、讲解与互动练习',complete:'整课页面与互动已编排完成',pending:'将视频与互动内容编排为完整课件'},
+  {title:'课件检查与优化',active:'正在检查播放与互动衔接，发现问题时修复',complete:'课件检查与优化已完成',pending:'检查课件内容，按需修复问题'},
+  {title:'课件打包',active:'正在整理课件资源，即将可以预览',complete:'视频互动课件已生成',pending:'装配运行配置、校验资源并打包'},
+ ];
  return <section className="vc-card vc-delivery-card">
-  <div className="vc-card-header"><div><h3><Layers size={17}/>生成整体视频互动课件</h3><p>整体视频互动课件生成预计约 30–60 分钟，可离开当前会话，完成后回来查看。</p></div></div>
-  <div className="vc-progress-track" role="progressbar" aria-label="视频互动课件生成进度" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%'}}/></div>
+  <div className="vc-card-header"><div><h3><Layers size={17}/>生成整体视频互动课件</h3><p>整体视频互动课件预计约 10–30 分钟内生成，可离开当前会话，稍后返回查看。</p></div></div>
+  <div className="vc-progress-track" role="progressbar" aria-label="视频互动课件生成进度" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%',transition:percent===100?'none':undefined}}/></div>
+  <ol className="vc-generation-steps" aria-label="课件生成阶段">{rows.map((row,i)=>{
+   const complete=i<step,active=i===step&&!complete;
+   const Icon=complete?CheckCircle2:active?(stopped?AlertCircle:Loader2):Circle;
+   return <li key={row.title} data-state={complete?'complete':active?'active':'pending'} aria-current={active?'step':undefined}>
+    <Icon size={18} className={active&&!stopped?'vc-spin':''}/><strong>{row.title}</strong><span>{complete?row.complete:active?(stopped?'处理已暂停，已完成内容保留':row.active):row.pending}</span>
+   </li>;
+  })}</ol>
   {children}
  </section>;
 }

@@ -151,3 +151,13 @@ body.of-is-sorting *{cursor:grabbing!important}
 
 /* The reference picker is portaled outside .vc-modal, so give its search field the same single focus border. */
 .se-picker .se-search:focus,.se-picker .se-search:focus-visible{outline:none!important;box-shadow:none!important;border:1px solid var(--agent-primary)!important}
+
+/* Generation feedback follows the existing compact status-list pattern. */
+.vc-generation-steps{list-style:none;padding:4px 0 0;margin:0;display:grid;gap:17px}
+.vc-generation-steps li{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.6;color:#64748b}
+.vc-generation-steps svg{flex-shrink:0;color:var(--agent-primary-text,#1677ff)}
+.vc-generation-steps strong{color:#334155;font-weight:600;white-space:nowrap}
+.vc-generation-steps [data-state=active] span{color:var(--agent-primary-text,#1677ff)}
+.vc-generation-steps [data-state=pending] svg{color:#cbd5e1}
+.vc-generation-steps [data-state=pending] strong,.vc-generation-steps [data-state=pending] span{color:#94a3b8}
+@media(max-width:640px){.vc-generation-steps li{display:grid;grid-template-columns:18px 1fr;gap:2px 10px}.vc-generation-steps li span{grid-column:2}}

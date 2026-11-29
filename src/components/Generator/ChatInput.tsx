@@ -1,5 +1,6 @@
+import AutoGrowSceneTextarea from './AutoGrowSceneTextarea';
 import RevisionHelp from './RevisionHelp';
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Link,
@@ -480,6 +481,20 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const [homepagePromptGroupIndex, setHomepagePromptGroupIndex] = useState(0);
   const [scenePickerOpen, setScenePickerOpen] = useState(false);
   const [sceneEdits, setSceneEdits] = useState<Record<string, string>>({});
+  const sceneEditListRef = useRef<HTMLDivElement>(null);
+  const pendingSceneFocusRef = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const sceneId = pendingSceneFocusRef.current;
+    const list = sceneEditListRef.current;
+    if (!sceneId || !list) return;
+    pendingSceneFocusRef.current = null;
+    const row = Array.from(list.children).find(child => child.getAttribute('data-scene-edit') === sceneId) as HTMLElement | undefined;
+    if (!row) return;
+    // Move only the edit list, preserving the scene picker and conversation position.
+    list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    row.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [sceneEdits]);
   const [sceneEditImages, setSceneEditImages] = useState<Record<string, AttachedFile[]>>({});
   const isMacPlatform = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const sendShortcutLabel = `↵ 发送 / ${isMacPlatform ? '⌘↵' : 'Ctrl+↵'} 换行`;
@@ -1325,7 +1340,11 @@ const ChatInput: React.FC<ChatInputProps> = ({
                       key={scene.id}
                       type="button"
                       disabled={disabled}
-                      onClick={() => selected ? removeSceneEdit(scene.id) : setSceneEdits(previous => ({ ...previous, [scene.id]: '' }))}
+                      onClick={() => {
+                        if (selected) { removeSceneEdit(scene.id); return; }
+                        pendingSceneFocusRef.current = scene.id;
+                        setSceneEdits(previous => ({ ...previous, [scene.id]: '' }));
+                      }}
                       style={{
                         ...styles.scenePickerItem,
                         ...(selected ? styles.scenePickerItemSelected : {}),
@@ -1341,7 +1360,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                   );
                 })}
               </div>}
-              {selectedSceneIds.length > 0 && <div style={styles.sceneEditList}>
+              {selectedSceneIds.length > 0 && <div ref={sceneEditListRef} style={styles.sceneEditList}>
                 {currentVideo.segments.filter(scene => Object.hasOwn(sceneEdits, scene.id)).map(scene => (
                   <div key={scene.id} data-scene-edit={scene.id} tabIndex={0}
                     onPaste={event => {
@@ -1355,17 +1374,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
                     onDrop={event => { event.preventDefault(); event.stopPropagation(); setDraggedSceneId(null); setIsDraggingFiles(false); addSceneImages(scene.id, Array.from(event.dataTransfer.files)); }}
                     style={{...styles.sceneEditRow,outline:draggedSceneId===scene.id?'2px dashed var(--agent-primary)':undefined,background:draggedSceneId===scene.id?'var(--agent-soft)':undefined}}>
                     <div style={styles.sceneEditLabel}><span style={styles.sceneEditBadge}>{currentVideo.segments.findIndex(item => item.id === scene.id) + 1}</span><span style={styles.sceneEditName}>{scene.title}</span></div>
-                    <textarea
-                      value={sceneEdits[scene.id]}
-                      onChange={event => setSceneEdits(previous => ({ ...previous, [scene.id]: event.target.value }))}
-                      placeholder="填写这个场景的修改意见"
-                      style={styles.sceneEditInput}
-                      aria-label={`场景${currentVideo.segments.findIndex(item => item.id === scene.id) + 1}修改意见`}
-                      rows={2}
-                      disabled={disabled}
-                    />
-                    <span className="ci-scene-image-hint">截图后在本场输入框粘贴（⌘V / Ctrl+V），也可拖拽图片到这里</span>
-                    <div style={styles.sceneEditReferenceRow}>
+                    <div className="ci-scene-composer" style={styles.sceneEditComposer}>
+                    {(sceneEditImages[scene.id] || []).length > 0 && <div style={styles.sceneEditReferenceRow}>
                       {(sceneEditImages[scene.id] || []).map(image => (
                         <span key={image.id} style={styles.sceneEditReferenceThumb} title={image.name}>
                           {image.url && <button type="button" onClick={() => setPreviewImage(image)} aria-label={`放大查看参考图 ${image.name}`} title="点击放大查看" style={{ width: '100%', height: '100%', padding: 0, border: 0, borderRadius: 5, background: 'transparent', cursor: 'zoom-in', display: 'block' }}>
@@ -1374,10 +1384,23 @@ const ChatInput: React.FC<ChatInputProps> = ({
                           <button type="button" onClick={() => removeSceneImage(scene.id, image.id)} aria-label={`移除参考图 ${image.name}`} style={{ position: 'absolute', top: -6, right: -6, width: 16, height: 16, border: '1px solid #FFFFFF', borderRadius: '50%', background: '#334155', color: '#FFFFFF', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer' }}><X size={10} /></button>
                         </span>
                       ))}
-                      <button type="button" disabled={disabled} onClick={() => handleSceneImageUpload(scene.id)} style={styles.sceneEditReferenceButton}>
-                        <ImagePlus size={14} /> 添加本场图片
+                    </div>}
+                    <AutoGrowSceneTextarea
+                      value={sceneEdits[scene.id]}
+                      onChange={event => setSceneEdits(previous => ({ ...previous, [scene.id]: event.target.value }))}
+                      placeholder="填写这个场景的修改意见"
+                      style={styles.sceneEditInput}
+                      aria-label={`场景${currentVideo.segments.findIndex(item => item.id === scene.id) + 1}修改意见`}
+                      rows={2}
+                      disabled={disabled}
+                    />
+                    <div style={styles.sceneEditToolbar}>
+                      <button type="button" disabled={disabled} onClick={() => handleSceneImageUpload(scene.id)} className="ci-icon-btn" style={styles.iconBtn} aria-label="添加本场图片">
+                        <ImagePlus size={19} />
                       </button>
                     </div>
+                    </div>
+                    <span className="ci-scene-image-hint">截图后在本场输入框粘贴（⌘V / Ctrl+V），也可拖拽图片到这里</span>
                     <button
                       type="button"
                       disabled={disabled}
@@ -2072,20 +2095,31 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 12,
     fontWeight: 750,
   },
-  sceneEditInput: {
+  sceneEditComposer: {
     gridColumn: '1 / -1',
+    minWidth: 0,
+    borderRadius: 8,
+    border: '1px solid #D8E3EE',
+    background: '#FFFFFF',
+  },
+  sceneEditInput: {
+    display: 'block',
+    width: '100%',
+    boxSizing: 'border-box',
     minWidth: 0,
     minHeight: 54,
     padding: '8px 10px',
     borderRadius: 8,
-    border: '1px solid #D8E3EE',
+    border: 'none',
     outline: 'none',
     background: '#FFFFFF',
     color: '#172B45',
     fontSize: 12,
-    resize: 'vertical',
+    lineHeight: '18px',
+    resize: 'none',
   },
   sceneEditReferenceRow: {
+    padding: '12px 10px 2px',
     gridColumn: '1 / -1',
     display: 'flex',
     alignItems: 'center',
@@ -2101,18 +2135,9 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid #CFE1F3',
     background: '#FFFFFF',
   },
-  sceneEditReferenceButton: {
-    height: 30,
-    padding: '0 9px',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: 7,
-    border: '1px dashed #AFC8E1',
-    background: '#FFFFFF',
-    color: '#28689D',
-    fontSize: 12,
-    cursor: 'pointer',
+  sceneEditToolbar: {
+    display: 'flex',
+    padding: '0 6px 4px',
   },
   sceneEditRemove: {
     gridColumn: '2',

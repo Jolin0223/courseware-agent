@@ -1,6 +1,6 @@
 {
-  "release": "20261129-scene-input",
+  "release": "20261129-homepage-examples",
   "date": "2026-11-29",
-  "description": "场景参考图置于文字上方；统一图片图标；输入最多6行；选中场景自动定位并聚焦",
+  "description": "更新12条完整视频课件示例；首屏Panda、悟空雨字头、悟空赴宴；调整显示名称及占位示例",
   "demoOnly": true
 }

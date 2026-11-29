@@ -551,7 +551,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       return '请描述文档要怎么使用，例如：提取题目、作为知识内容、生成脚本或参考结构';
     }
     if (annotationBatch?.annotations.length || selectedSceneIds.length > 0) return '可直接描述整体或指定场景的修改，也可以只发送以上分场意见';
-    if (centered && effectiveFormat === 'video') return '请告诉我：给哪个年级、学习什么、用什么故事或情境，以及希望学生怎样互动。\n例如：给一年级做雨字头识字课，先看悟空找线索的故事，再让学生点选汉字、描写“雨”字；答错提示，答对继续闯关。';
+    if (centered && effectiveFormat === 'video') return '请告诉我：给哪个年级、学习什么、用什么故事或情境，以及希望学生怎样互动。\n例如：给一年级做雨字头识字课，跟悟空搬开洞口石头、找到雨字线索，再点字听读、看天气图，完成字形和字义闯关。';
     return placeholder;
   })();
 

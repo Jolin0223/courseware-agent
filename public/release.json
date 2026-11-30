@@ -1,6 +1,6 @@
 {
-  "release": "20261129-homepage-examples",
-  "date": "2026-11-29",
-  "description": "更新12条完整视频课件示例；首屏Panda、悟空雨字头、悟空赴宴；调整显示名称及占位示例",
+  "release": "20261130-wukong-demo-entry",
+  "date": "2026-11-30",
+  "description": "恢复悟空首位与演示素材绑定；三块石头挡洞，只搬顶部发光石头",
   "demoOnly": true
 }

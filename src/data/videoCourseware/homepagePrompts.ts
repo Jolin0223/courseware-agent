@@ -15,15 +15,15 @@ export interface VideoHomepagePrompt {
   label: string;
   prompt: string;
   subject: '语文' | '数学' | '英语';
+  demoFixture?: 'wukong';
 }
 
-// One English, Chinese and math example per page. The first page highlights
-// Panda, Wukong's weather-character adventure and Wukong's outfit combinations.
+// Keep the complete Wukong demo first; bind its materials independently of prompt wording.
 // Raw text files preserve the complete reviewed generation inputs.
 export const VIDEO_HOMEPAGE_PROMPT_GROUPS: VideoHomepagePrompt[][] = [
   [
+    { label: '悟空借扇探秘雨字头', subject: '语文', prompt: prompt04, demoFixture: 'wukong' },
     { label: 'Panda买新玩具学英语', subject: '英语', prompt: prompt03 },
-    { label: '悟空借扇探秘雨字头', subject: '语文', prompt: prompt04 },
     { label: '悟空赴宴学有序搭配', subject: '数学', prompt: prompt05 },
   ],
   [

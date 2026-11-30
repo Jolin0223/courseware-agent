@@ -690,8 +690,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
     });
   }, [awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
 
-  const applyHomepagePromptChip = useCallback((prompt: string) => {
-    const example = prompt === VIDEO_EXAMPLE_PROMPT;
+  const applyHomepagePromptChip = useCallback((prompt: string, demoFixture?: 'wukong') => {
+    const example = demoFixture === 'wukong' || prompt === VIDEO_EXAMPLE_PROMPT;
     setText(prompt);
     onTextChange?.(prompt);
     if (example) {
@@ -1639,7 +1639,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                   disabled={disabled}
                   className="agent-home-prompt-chip"
                   style={styles.homepagePromptChip}
-                  onClick={() => applyHomepagePromptChip(item.prompt)}
+                  onClick={() => applyHomepagePromptChip(item.prompt, 'demoFixture' in item && item.demoFixture === 'wukong' ? 'wukong' : undefined)}
                 >
                   {item.label}
                 </button>

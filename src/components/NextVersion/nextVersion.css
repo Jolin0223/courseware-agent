@@ -1,50 +1,14 @@
 .nv-discussion{max-width:760px;width:100%;padding:20px;border:1px solid #d5e5f0;border-radius:16px;background:white;color:#25364c;font-size:14px;line-height:1.65;min-width:0}.nv-discussion header{display:flex;align-items:center;gap:9px;color:#176cc3}.nv-discussion header strong{font-size:16px;color:#23354e}.nv-discussion header span{margin-left:auto;background:#eaf6ff;color:#2171b3;padding:2px 9px;border-radius:12px;font-size:12px}.nv-context{color:#738296;font-size:12px;line-height:1.65}.nv-proposal{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0}.nv-discussion details{color:#687b91;font-size:13px}.nv-discussion summary{cursor:pointer}.nv-discussion footer{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}.nv-discussion footer small{font-size:12px;flex:1;min-width:180px;color:#8290a3}.nv-discussion .vc-btn{white-space:normal}
 @media(max-width:1100px){.nv-discussion{padding:14px}}
-/* The work mode belongs to the composer toolbar, outside its writing surface. */
 
-/* Keep the working mode beside the actions for this message. */
-.agent-chat-input-toolbar.nv-video-toolbar {
-  container-type: inline-size;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-.nv-composer-modes {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-  padding-right: 10px;
-  border-right: 1px solid #dce5ed;
-}
-.nv-composer-modes button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0 8px;
-  height: 32px;
-  white-space: nowrap;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: #52657a;
-  background: transparent;
-  border: 0;
-  border-radius: 7px;
-  cursor: pointer;
-}
-.nv-composer-modes button:hover { background: #f2f6fa; }
-.nv-composer-modes button[aria-pressed="true"] {
-  background: var(--agent-soft, #edf6ff);
-  color: var(--agent-primary, #0878f9);
-  font-weight: 600;
-}
-.nv-composer-modes button:focus-visible { outline: 2px solid var(--agent-primary, #0878f9); }
-.nv-composer-modes button:disabled { opacity: .5; cursor: not-allowed; }
-@container (max-width: 470px) {
-  .nv-video-toolbar > .aug-chat-tool-group { flex-basis: 100%; order: -1; }
-  .nv-composer-modes { border-right: 0; padding-right: 0; }
-  .nv-video-toolbar > .agent-send-controls { margin-left: auto; }
-}
+.nv-video-toolbar { flex-wrap: wrap; }
+.nv-video-toolbar .agent-send-controls { margin-left: auto; }
+.nv-tier-label { padding-left: 6px; border-left: 1px solid #d3dde7; font-size: 12px; }
+.nv-work-menu { position: fixed; z-index: 26000; padding: 5px; background: white; border: 1px solid #dbe4ee; border-radius: 12px; box-shadow: 0 8px 32px #233b551f; max-height: 70vh; overflow: auto; }
+.nv-work-menu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px; border: 0; background: transparent; border-radius: 7px; color: #394b60; font: inherit; font-size: 13px; cursor: pointer; }
+.nv-work-menu button:is(:hover,:focus-visible) { background: #f2f6fa; }
+.nv-work-menu button[aria-checked=true] { color: #126cbe; background: #edf6ff; }
+.nv-work-menu button svg.lucide-check { margin-left: auto; }
+.nv-work-tiers { margin-top: 5px; padding-top: 5px; border-top: 1px solid #e6ecf3; }
+.nv-work-tiers button { padding-left: 35px; }
+.nv-work-tiers b { font-weight: 500; }

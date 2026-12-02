@@ -5,7 +5,53 @@
     "rain-stones.png": "VH-04/scene-audit/03-enter.png",
     "answer-reveal.png": "截图精修轮/qa-images/06-提前露答案.png",
     "wukong-arrival.png": "十五节完成轮/QA补图/悟空赴宴纯视频.png",
-    "bubu-summary.png": "十五节完成轮/QA补图/布布总结页.png"
+    "bubu-summary.png": "十五节完成轮/QA补图/布布总结页.png",
+    "instruction-overlay.webp": "截图精修轮/qa-images/01-内容遮挡.png",
+    "small-targets.webp": "截图精修轮/qa-images/02-物体太小.png",
+    "reset-exercise.webp": "截图精修轮/qa-images/05-切场重练.png",
+    "spoken-subtitle.webp": "截图精修轮/qa-images/07-加字幕前后.png"
   },
-  "note": "历史真实截图，非对当前 Demo 实时执行的审查；不代表线上现版本仍有这些问题。"
+  "note": "历史真实截图，非对当前 Demo 实时执行的审查；不代表线上现版本仍有这些问题。",
+  "wukong": {
+    "root": "20261201-正式环境12例生成与场景修改实测/VH-04",
+    "pairs": {
+      "opening": [
+        "generated/videos/mountain.mp4 @ 1s",
+        "A2/generated/videos/mountain_rear_narration.mp4 @ 1s"
+      ],
+      "stones": [
+        "scene-audit/03-enter.png",
+        "C1/flow-test/01-stones-before.png"
+      ],
+      "reward": [
+        "B1/flow-test/02-one-moved-reward.png",
+        "C1/flow-test/02-one-moved-reward.png"
+      ],
+      "layout": [
+        "flow-test/03-word-glow.png",
+        "A1/flow-test/03-word-glow.png"
+      ],
+      "instruction": [
+        "flow-test/03-word-fog.png",
+        "R1/flow-test/03-word-fog.png"
+      ],
+      "retry": [
+        "flow-test/04-gate-one-wrong.png",
+        "C1/feedback-audit/04-gate-one-wrong-after-2s.png"
+      ],
+      "recap": [
+        "scene-audit/08-enter.png",
+        "B1/scene-audit/08-enter.png"
+      ]
+    },
+    "requests": [
+      "R1",
+      "G1",
+      "A1",
+      "A2",
+      "B1",
+      "C1"
+    ],
+    "note": "相同课程的历史版本，场景按教学内容对应到演示课件。每对图片依次为修改前及修改参考。"
+  }
 }

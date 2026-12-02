@@ -18,8 +18,6 @@ import {
   Paperclip,
   X,
   MessageSquarePlus,
-  MessagesSquare,
-  Presentation,
   ListChecks,
   Check,
 } from 'lucide-react';
@@ -540,10 +538,31 @@ const ChatInput: React.FC<ChatInputProps> = ({
       if (d.send && (text.trim() || attachedFiles.length || teachingAttachments.length || Object.keys(sceneEdits).length || annotationBatch?.annotations.length)) { toast('输入框还有草稿，请先发送，或选择填入场景修改合并编辑'); return; }
       useNextVersion.getState().setMode(modeKey, 'generate');
       if (d.send && currentVideo) {
-        const entries = currentVideo.segments.flatMap((scene,i) => d.edits?.[scene.id] ? [{sceneId:scene.id,sceneNumber:i+1,sceneTitle:scene.title,instruction:d.edits[scene.id],attachmentIds:[]}] : []);
-        onSend('请按以下审查建议修改，未列出的场景保持不变：\n'+entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`).join('\n'), [], {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries,sceneEditCount:entries.length,sceneEditIds:entries.map(e=>e.sceneId),sceneEditRequests:d.edits});
+        const attachments: UploadedAttachment[] = [];
+        const entries = currentVideo.segments.flatMap((scene, index) => {
+          const instruction = d.edits?.[scene.id];
+          if (!instruction) return [];
+          const images = (d.sceneImages?.[scene.id] || []).map(image => ({
+            ...image, id:`scene-reference-${scene.id}-${image.id}`, sourceTitle:`场景「${scene.title}」问题截图`,
+          }));
+          attachments.push(...images);
+          return [{sceneId:scene.id, sceneNumber:index+1, sceneTitle:scene.title, instruction, attachmentIds:images.map(image => image.id)}];
+        });
+        onSend('请按以下审查建议修改，未列出的场景保持不变：\n'+entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`).join('\n'), attachments, {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries,sceneEditCount:entries.length,sceneEditIds:entries.map(e=>e.sceneId),sceneEditRequests:d.edits});
       } else {
         if (d.text) { const next = text.includes(d.text) ? text : [text,d.text].filter(Boolean).join('\n\n'); setText(next); onTextChange?.(next); }
+        if (d.sceneImages) {
+          const merged = {...sceneEditImages};
+          for (const [sceneId, images] of Object.entries(d.sceneImages)) {
+            const previous = merged[sceneId] || [];
+            const incoming = images.filter(image => !previous.some(file => file.id === image.id));
+            if (previous.length + incoming.length > 3) {
+              toast('每个场景最多 3 张图，请减少勾选项或移除已有参考图'); return;
+            }
+            merged[sceneId] = [...previous, ...incoming];
+          }
+          setSceneEditImages(merged);
+        }
         if (d.edits) { setSceneEdits(prev=>{const next={...prev};Object.entries(d.edits!).forEach(([id,v])=>{next[id]=prev[id]?.includes(v)?prev[id]:[prev[id],v].filter(Boolean).join('\n');});return next;});setScenePickerOpen(true); }
         if (d.attachments) {
           setTeachingAttachments(prev=>Array.from(new Map([...prev,...d.attachments!.filter(a=>a.teachingSource)].map(a=>[a.id,a])).values()));
@@ -554,7 +573,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       d.accepted = true;
     }
     window.addEventListener(HANDOFF,receive); return ()=>window.removeEventListener(HANDOFF,receive);
-  },[currentConversationId,currentVideo,disabled,text,attachedFiles,teachingAttachments,sceneEdits,annotationBatch,modeKey,onSend,onTextChange]);
+  },[currentConversationId,currentVideo,disabled,text,attachedFiles,teachingAttachments,sceneEdits,sceneEditImages,annotationBatch,modeKey,onSend,onTextChange]);
   useEffect(() => {
     function restore(event:Event) {
       const detail=(event as CustomEvent<RestoreEditDetail>).detail;
@@ -1543,18 +1562,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
           )}
 
           <div className={`agent-chat-input-toolbar${supportsDiscussion ? ' nv-video-toolbar' : ''}`} style={styles.toolbar}>
-            {supportsDiscussion && (
-              <div className="nv-composer-modes" role="group" aria-label="工作模式">
-                <button type="button" disabled={disabled} aria-pressed={!discussing}
-                  onClick={() => useNextVersion.getState().setMode(modeKey, 'generate')}>
-                  <Presentation size={16} aria-hidden="true" />生成课件
-                </button>
-                <button type="button" disabled={disabled} aria-pressed={discussing}
-                  onClick={() => useNextVersion.getState().setMode(modeKey, 'discuss')}>
-                  <MessagesSquare size={16} aria-hidden="true" />对话模式
-                </button>
-              </div>
-            )}
             <div className="aug-chat-tool-group" style={styles.toolGroup}>
               <button
                 type="button"
@@ -1623,9 +1630,11 @@ const ChatInput: React.FC<ChatInputProps> = ({
             </div>
 
             <div className="agent-send-controls">
-              {!isGenerating && !discussing && (
+              {!isGenerating && (
                 <GenerationModeDropdown
                   variant="input"
+                  workMode={supportsDiscussion ? interactionMode : undefined}
+                  onWorkModeChange={mode => useNextVersion.getState().setMode(modeKey, mode)}
                   value={generationPreferences.generationModeId}
                   disabled={disabled}
                   onChange={modeId => {

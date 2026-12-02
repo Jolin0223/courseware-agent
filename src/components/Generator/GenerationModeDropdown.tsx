@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, Presentation, MessagesSquare, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { generationModeOptions } from '../../data/augustDemoData';
 import './augustDemo.css';
 
@@ -8,6 +8,8 @@ interface GenerationModeDropdownProps {
   value?: string;
   onChange: (modeId: string) => void;
   disabled?: boolean;
+  workMode?: 'generate' | 'discuss';
+  onWorkModeChange?: (mode: 'generate' | 'discuss') => void;
   variant?: 'adjust' | 'input';
 }
 
@@ -16,6 +18,8 @@ export default function GenerationModeDropdown({
   onChange,
   disabled,
   variant = 'adjust',
+  workMode,
+  onWorkModeChange,
 }: GenerationModeDropdownProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -25,20 +29,24 @@ export default function GenerationModeDropdown({
     || generationModeOptions.find(mode => mode.id === 'smart')
     || generationModeOptions[0];
 
+  const discussing = workMode === 'discuss';
+  const workLabel = discussing ? '对话模式' : '生成课件';
+  const close = () => { setOpen(false); triggerRef.current?.focus(); };
+
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    const width = Math.min(320, window.innerWidth - 24);
+    const width = Math.min(workMode ? 210 : 320, window.innerWidth - 24);
     const left = Math.min(Math.max(12, rect.right - width), Math.max(12, window.innerWidth - width - 12));
-    const openUpward = variant === 'adjust' && rect.top > 250;
+    const openUpward = (workMode || variant === 'adjust') && rect.top > window.innerHeight - rect.bottom && window.innerHeight - rect.bottom < 320;
     setPopoverStyle({
       left,
       width,
       top: openUpward ? undefined : rect.bottom + 6,
       bottom: openUpward ? window.innerHeight - rect.top + 6 : undefined,
     });
-  }, [variant]);
+  }, [variant, workMode]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -49,10 +57,18 @@ export default function GenerationModeDropdown({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') close();
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const buttons = Array.from(popoverRef.current?.querySelectorAll<HTMLButtonElement>('button') || []);
+        if (!buttons.length) return;
+        event.preventDefault();
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        buttons[(index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
+      }
     };
     const handlePositionChange = () => updatePosition();
     updatePosition();
+    popoverRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus({preventScroll:true});
     window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', handlePositionChange);
@@ -76,20 +92,21 @@ export default function GenerationModeDropdown({
           if (!open) updatePosition();
           setOpen(current => !current);
         }}
-        aria-label={variant === 'input' ? `生成模式：${selectedMode.name}` : `生成设置，当前${selectedMode.name}`}
+        aria-label={workMode ? `工作模式：${workLabel}${discussing ? '' : '，' + selectedMode.name}` : variant === 'input' ? `生成模式：${selectedMode.name}` : `生成设置，当前${selectedMode.name}`}
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        {variant === 'input' ? <Sparkles size={15} /> : <SlidersHorizontal size={14} />}
-        <span>{variant === 'input' ? selectedMode.name : '生成设置'}</span>
+        {workMode ? (discussing ? <MessagesSquare size={15} /> : <Presentation size={15} />) : variant === 'input' ? <Sparkles size={15} /> : <SlidersHorizontal size={14} />}
+        <span>{workMode ? workLabel : variant === 'input' ? selectedMode.name : '生成设置'}</span>
+        {workMode && !discussing && <small className="nv-tier-label">{selectedMode.name.replace('生成','')}</small>}
         {variant === 'input' && <ChevronDown size={13} />}
       </button>
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="aug-mode-popover aug-adjust-mode-popover"
+          className={workMode ? 'nv-work-menu' : 'aug-mode-popover aug-adjust-mode-popover'}
           role="menu"
-          aria-label={variant === 'input' ? '选择生成模式' : '调整风格生成模式'}
+          aria-label={workMode ? '工作模式' : variant === 'input' ? '选择生成模式' : '调整风格生成模式'}
           style={popoverStyle}
         >
           {variant === 'adjust' && (
@@ -101,6 +118,17 @@ export default function GenerationModeDropdown({
               <em>{selectedMode.name}</em>
             </div>
           )}
+          {workMode && <div role="group" aria-label="工作模式">
+            {(['generate', 'discuss'] as const).map(mode => (
+              <button key={mode} role="menuitemradio" aria-checked={mode === workMode}
+                onClick={() => { onWorkModeChange?.(mode); close(); }}>
+                {mode === 'generate' ? <Presentation size={16}/> : <MessagesSquare size={16}/>}
+                {mode === 'generate' ? '生成课件' : '对话模式'}
+                {workMode === mode && <Check size={14}/>}
+              </button>
+            ))}
+          </div>}
+          {!discussing && <div className={workMode ? 'nv-work-tiers' : 'aug-tier-list'} role="group" aria-label="生成档位">
           {generationModeOptions.map(mode => {
             const selected = mode.id === selectedMode.id;
             return (
@@ -110,20 +138,20 @@ export default function GenerationModeDropdown({
                 className={selected ? 'is-selected' : ''}
                 onClick={() => {
                   onChange(mode.id);
-                  setOpen(false);
+                  close();
                 }}
                 role="menuitemradio"
                 aria-checked={selected}
               >
                 <span>
                   <b>{mode.name}</b>
-                  <small>{mode.description}</small>
+                  {!workMode && <small>{mode.description}</small>}
                 </span>
-                <em>{mode.tag}</em>
+                {!workMode && <em>{mode.tag}</em>}
                 {selected && <Check size={15} />}
               </button>
             );
-          })}
+          })}</div>}
         </div>,
         document.body,
       )}

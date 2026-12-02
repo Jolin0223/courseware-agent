@@ -9,6 +9,7 @@ export interface DiscussionPlan {
 export interface ComposerHandoff {
   conversationId: string; projectId?: string; baseVersion?: number;
   text?: string; attachments?: UploadedAttachment[]; edits?: Record<string,string>;
+  sceneImages?: Record<string, Array<{id:string; type:'image'; name:string; url:string}>>;
   send?: boolean; accepted: boolean;
 }
 export const HANDOFF = 'courseware:plan-handoff';

@@ -1,3 +1,5 @@
+import {restoreDiscussions} from './components/NextVersion/restoreDiscussions';
+import {openNextVersionDemo} from './components/NextVersion/demoEntry';
 import {openFailureDemo,failureDemoAvailable,failureDemoEntries,type FailureDemoEntry} from './components/VideoCourseware/editFailureDemo';
 import TaskFailureReview from './pages/TaskFailureReview';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,6 +34,7 @@ const isNoPermissionQuery = (search: string) => {
 };
 
 function AppContent() {
+  useEffect(()=>{let cancelled=false;void restoreDiscussions(()=>cancelled);return()=>{cancelled=true;};},[]);
   const [entryLoading, setEntryLoading] = useState<{
     mode: CoursewareEntryLoadingMode;
     title?: string;
@@ -54,6 +57,7 @@ function AppContent() {
 
   useEffect(()=>{
     const entry=new URLSearchParams(location.search).get('demoEntry');
+    if(entry==='next-version'){let cancelled=false;void openNextVersionDemo(()=>cancelled);return()=>{cancelled=true;};}
     if(!failureDemoAvailable||!entry||!(entry in failureDemoEntries))return;
     let cancelled=false;
     void openFailureDemo(entry as FailureDemoEntry,()=>cancelled).catch(()=>{if(!cancelled)toast('演示加载失败，请刷新后重试');});

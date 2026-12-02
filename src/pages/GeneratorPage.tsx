@@ -1,3 +1,6 @@
+import DiscussionCard from '../components/NextVersion/DiscussionCard';
+import { discuss } from '../components/NextVersion/discuss';
+import { useNextVersion, type DiscussionPlan } from '../components/NextVersion/state';
 import {retryResourceUpdate} from '../components/VideoCourseware/sceneRevisionActions';
 import {restoreFailedEdit,inputFailureRequest} from '../components/VideoCourseware/restoreFailedEdit';
 import TaskFailureReply from '../components/VideoCourseware/TaskFailureReply';
@@ -1996,6 +1999,8 @@ function AssistantMessage({
   const activeConversationId = useConversationStore(s => s.activeConversationId);
   const activeConversation = conversations.find(c => c.id === activeConversationId);
 
+  if (message.type === 'video-discussion') return <div style={styles.messageAssistant}><AIAvatar/><DiscussionCard plan={message.content as DiscussionPlan}/></div>;
+
   // Hide settings messages left in an HMR-restored demo session after the settings step moved before sending.
   if (message.type === 'generation-settings') return null;
 
@@ -2768,6 +2773,12 @@ export default function GeneratorPage() {
     displayMeta?: EditMessageDisplay,
   ) => {
     const videoProject = videoProjectForConversation(activeConversationId);
+    if (generationPreferences.interactionMode === 'discuss' && (videoProject || generationPreferences.contentFormat === 'video')) {
+      if (!hasVideoCoursewareAccess() || (videoProject && isVideoChatLocked(videoProject))) return;
+      const id = activeConversationId || createNewConversation(text || '讨论视频课件方案');
+      discuss(id, text || '请结合这些教学材料，讨论课件优化方案', attachments, videoProject);
+      setDraftPrompt(''); setPhase('input'); return;
+    }
     if (videoProject) {
       if (isVideoChatLocked(videoProject)) return;
       addUserMessage(videoProject.conversationId, {
@@ -2828,7 +2839,8 @@ export default function GeneratorPage() {
         toast('当前账号未开通视频互动课件');
         return;
       }
-      const videoConversation = createNewConversation(text || '视频互动课件');
+      const videoConversation = activeConversationId && useNextVersion.getState().videoChats[activeConversationId] ? activeConversationId : createNewConversation(text || '视频互动课件');
+      useNextVersion.getState().setMode(videoConversation, 'generate');
       startVideoProject(videoConversation, text || '根据上传材料制作视频互动课件', attachments, generationPreferences);
       setPhase('input');
       closePreview();

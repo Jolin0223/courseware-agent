@@ -34,6 +34,7 @@ export type MessageRole = 'user' | 'assistant';
 
 export type MessageType = 
   | 'text'
+  | 'video-discussion'
   | 'courseware-recommendation'
   | 'requirement-framework'
   | 'generation-settings'
@@ -137,6 +138,7 @@ export interface CoursewareRecommendation {
 }
 
 export interface GenerationPreferences {
+  interactionMode?: 'generate' | 'discuss';
   contentFormat?: 'h5' | 'video';
   visualStyleMode?: 'smart' | 'manual';
   visualStyleId?: string;
@@ -450,7 +452,7 @@ export interface UserMaterialMessage extends EditMessageDisplay {
 export interface ConversationMessage {
   id: string;
   role: MessageRole;
-  content: { videoProjectId: string; stage?: 'plan' | 'assets' | 'video-plan' | 'production' | 'assembly' | 'resource-update' | 'revision-progress'; runId?: string; baseVersion?: number } | string | UserMaterialMessage | CoursewareRecommendationMessage | RequirementFramework | AugustGenerationPlan | GenerationProgress | TeachingVideoPlan | TeachingVideoProgress | CoursewareResult | MaterialIntentConfirmation | VoiceCapabilityConfirmation;
+  content: import('../components/NextVersion/state').DiscussionPlan | { videoProjectId: string; stage?: 'plan' | 'assets' | 'video-plan' | 'production' | 'assembly' | 'resource-update' | 'revision-progress'; runId?: string; baseVersion?: number } | string | UserMaterialMessage | CoursewareRecommendationMessage | RequirementFramework | AugustGenerationPlan | GenerationProgress | TeachingVideoPlan | TeachingVideoProgress | CoursewareResult | MaterialIntentConfirmation | VoiceCapabilityConfirmation;
   type?: MessageType;
   timestamp: Date;
 }

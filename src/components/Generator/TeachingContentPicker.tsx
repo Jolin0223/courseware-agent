@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronRight,
   Cloud,
-  Database,
   Eye,
   FileText,
   Folder,
@@ -26,7 +25,6 @@ import type {
   TeachingWordItem,
   UploadedAttachment,
 } from '../../types';
-import toast from '../../utils/toast';
 import './augustDemo.css';
 import './TeachingContentPicker.css';
 
@@ -116,8 +114,7 @@ const cloudFiles = [
 
 const menuItems = [
   { id: 'cloud-pages', icon: CloudFolderIcon, title: '从云盘课件选页面', description: '提取指定页面的内容、风格或玩法' },
-  { id: 'question-bank', icon: Database, title: '从学科题库选题', description: '将所选题目做成互动练习、闯关或讲评' },
-  { id: 'word-book', icon: BookOpen, title: '从英语词书选词', description: '围绕所选单词生成认读、听音、拼写或口语练习' },
+  { id: 'word-book', icon: BookOpen, title: '从双语词书选词', description: '围绕所选单词生成认读、听音、拼写或口语练习' },
 ] as const;
 
 const createAttachment = (source: TeachingContentSource): UploadedAttachment => ({
@@ -147,6 +144,7 @@ export default function TeachingContentPicker({
   const [questionSubject, setQuestionSubject] = useState<DemoQuestion['subject']>(initialQuestions[0]?.subject || '数学');
   const [questionType, setQuestionType] = useState('全部');
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set(initialQuestions.map(item => item.id)));
+  const [wordSearch, setWordSearch] = useState('');
   const [selectedUnit, setSelectedUnit] = useState(editingSource?.unit?.split('、')[0] || 'Unit 1');
   const [selectedWords, setSelectedWords] = useState<Set<string>>(new Set(initialWords.map(item => item.id)));
   const [cloudScope, setCloudScope] = useState<'group' | 'school' | 'personal'>(editingSource?.cloudScope || 'group');
@@ -160,7 +158,7 @@ export default function TeachingContentPicker({
   const visibleQuestions = useMemo(() => demoQuestions.filter(question => (
     question.subject === questionSubject && (questionType === '全部' || question.type === questionType)
   )), [questionSubject, questionType]);
-  const visibleWords = useMemo(() => demoWords.filter(word => word.unit === selectedUnit), [selectedUnit]);
+  const visibleWords = useMemo(() => demoWords.filter(word => word.unit === selectedUnit && (!wordSearch.trim() || (word.word+' '+word.meaning).toLowerCase().includes(wordSearch.trim().toLowerCase()))), [selectedUnit, wordSearch]);
   const selectedWordItems = useMemo(() => demoWords.filter(word => selectedWords.has(word.id)), [selectedWords]);
   const selectedCloudFile = cloudFiles.find(file => file.id === selectedCloudFileId) || cloudFiles[0];
   const visibleCloudPages = Array.from(
@@ -191,7 +189,7 @@ export default function TeachingContentPicker({
 
   const openPicker = (id: typeof menuItems[number]['id']) => {
     setMenuOpen(false);
-    if (id === 'question-bank' || id === 'word-book') { toast('敬请期待'); return; }
+    setSelectedWords(new Set()); setWordSearch('');
     setValidationMessage('');
     setSelectedPages(new Set());
     setCloudPageBatch(0);
@@ -258,7 +256,7 @@ export default function TeachingContentPicker({
       id: editAttachment?.teachingSource?.id || `word-book-${Date.now()}`,
       type: 'word-book',
       name: `人教一起二年级下 · ${units.length > 2 ? `${units.length}个单元` : unitLabel}`,
-      sourceLabel: '英语词书',
+      sourceLabel: '双语词书',
       summary: `二年级下册 · ${unitLabel} · 已选 ${words.length} 个单词`,
       itemCount: words.length,
       items: words.map(item => item.word),
@@ -303,7 +301,7 @@ export default function TeachingContentPicker({
     <footer className={`iteach-picker-footer iteach-picker-footer-${mode}`}>
       {mode === 'word-book' ? (
         <div className={`iteach-word-footer-selection ${selectedWordItems.length > 3 ? 'has-overflow' : ''}`} tabIndex={selectedWordItems.length > 3 ? 0 : undefined}>
-          <strong>已选择单词</strong>
+          <strong>已选 {selectedWords.size} / 30 个单词</strong>
           <div className="iteach-word-footer-summary">{selectedWordItems.slice(0, 3).map(word => <span key={word.id}>{word.word}<button aria-label={`删除 ${word.word}`} onClick={() => toggleInSet(setSelectedWords, word.id)}><X size={11} /></button></span>)}{selectedWordItems.length > 3 && <em>+{selectedWordItems.length - 3}</em>}</div>
           {selectedWordItems.length > 3 && (
             <section className="iteach-word-selection-popover" aria-label="全部已选单词">
@@ -329,7 +327,7 @@ export default function TeachingContentPicker({
     <div className="aug-modal-mask iteach-picker-mask" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) closePicker();
     }}>
-      <section className={`aug-modal iteach-picker-modal iteach-${mode}-modal`} role="dialog" aria-modal="true" aria-label={mode === 'question-bank' ? '从学科题库选题' : mode === 'word-book' ? '从英语词书选词' : '从云盘课件选页面'}>
+      <section className={`aug-modal iteach-picker-modal iteach-${mode}-modal`} role="dialog" aria-modal="true" aria-label={mode === 'question-bank' ? '从学科题库选题' : mode === 'word-book' ? '从双语词书选词' : '从云盘课件选页面'}>
         {mode === 'question-bank' && (
           <>
             <header className="iteach-question-header">
@@ -375,14 +373,14 @@ export default function TeachingContentPicker({
         {mode === 'word-book' && (
           <>
             <header className="iteach-word-header">
-              <div className="iteach-word-title"><span><BookOpen size={17} /></span><strong>词书选词</strong></div>
-              <div className="iteach-word-filters"><button>二年级<ChevronDown size={13} /></button><button>下册<ChevronDown size={13} /></button><button>人教一起<ChevronDown size={13} /></button><button>人教一起 二年级下册<ChevronDown size={13} /></button><label><Search size={14} /><input placeholder="搜索你想要的单词" /></label></div>
+              <div className="iteach-word-title"><span><BookOpen size={17} /></span><strong>双语词书选词</strong></div>
+              <div className="iteach-word-filters"><span>人教一起 · 二年级下册</span><label><Search size={14} /><input aria-label="搜索单词" placeholder="搜索当前单元的单词" value={wordSearch} onChange={e=>setWordSearch(e.target.value)} /></label></div>
               <button className="iteach-close-button" onClick={closePicker} aria-label="关闭"><X size={18} /></button>
             </header>
             <div className="iteach-word-body">
               <aside>{Object.keys(wordUnits).map(unit => <button key={unit} className={selectedUnit === unit ? 'is-active' : ''} onClick={() => setSelectedUnit(unit)}>{unit}</button>)}</aside>
               <main>
-                <button className="iteach-word-select-all" onClick={() => {
+                <button className="iteach-word-select-all" disabled={!visibleWords.length} onClick={() => {
                   setValidationMessage('');
                   const currentIds = visibleWords.map(word => word.id);
                   const allSelected = currentIds.every(id => selectedWords.has(id));
@@ -392,7 +390,7 @@ export default function TeachingContentPicker({
                     return next;
                   });
                 }}><span className={visibleWords.every(word => selectedWords.has(word.id)) ? 'is-checked' : ''}>{visibleWords.every(word => selectedWords.has(word.id)) && <Check size={13} />}</span>全选</button>
-                <div className="iteach-word-grid">{visibleWords.map(word => {
+                <div className="iteach-word-grid">{!visibleWords.length && <p>当前单元没有匹配的单词，试试其他关键词。</p>}{visibleWords.map(word => {
                   const selected = selectedWords.has(word.id);
                   return <button key={word.id} className={selected ? 'is-selected' : ''} onClick={() => toggleInSet(setSelectedWords, word.id)}>{word.word}</button>;
                 })}</div>

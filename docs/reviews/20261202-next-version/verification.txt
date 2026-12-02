@@ -1,0 +1,9 @@
+picker footer 取消
+确定
+PASS ordinary wordbook source submits
+PASS ordinary cloud selected pages submit
+PASS multi-turn discussion -> editable proposal -> same conversation generation with sources
+PASS selective review, zero-selection guard, scene merge preserves teacher text
+PASS direct submission, new version and stale-report guard
+PASS no runtime errors, narrow viewport
+PASS discussion restored after reload

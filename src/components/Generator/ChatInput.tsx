@@ -1,3 +1,5 @@
+import { HANDOFF, useNextVersion, type ComposerHandoff } from '../NextVersion/state';
+import '../NextVersion/nextVersion.css';
 import { RESTORE_FAILED_EDIT, type RestoreEditDetail } from '../VideoCourseware/restoreFailedEdit';
 import AutoGrowSceneTextarea from './AutoGrowSceneTextarea';
 import RevisionHelp from './RevisionHelp';
@@ -523,6 +525,34 @@ const ChatInput: React.FC<ChatInputProps> = ({
     : '';
   const currentConversationId = useConversationStore(s => s.activeConversationId);
   const currentVideo = useVideoCoursewareStore(s => centered ? undefined : Object.values(s.projects).find(p => p.conversationId === currentConversationId));
+  const modeKey = currentConversationId || 'new';
+  const interactionMode = useNextVersion(s => s.modes[modeKey] || 'generate');
+  const isDiscussionChat = useNextVersion(s => Boolean(currentConversationId && s.videoChats[currentConversationId]));
+  const supportsDiscussion = videoAccess && (centered ? effectiveFormat === 'video' : Boolean(currentVideo || isDiscussionChat));
+  const discussing = supportsDiscussion && interactionMode === 'discuss';
+  useEffect(() => {
+    function receive(event: Event) {
+      const d = (event as CustomEvent<ComposerHandoff>).detail;
+      if (d.conversationId !== currentConversationId || disabled) return;
+      if (d.projectId && (currentVideo?.id !== d.projectId || currentVideo.revision !== d.baseVersion)) { toast('课件版本已更新，请基于新版重新确认'); return; }
+      if (d.send && (text.trim() || attachedFiles.length || teachingAttachments.length || Object.keys(sceneEdits).length || annotationBatch?.annotations.length)) { toast('输入框还有草稿，请先发送，或选择填入场景修改合并编辑'); return; }
+      useNextVersion.getState().setMode(modeKey, 'generate');
+      if (d.send && currentVideo) {
+        const entries = currentVideo.segments.flatMap((scene,i) => d.edits?.[scene.id] ? [{sceneId:scene.id,sceneNumber:i+1,sceneTitle:scene.title,instruction:d.edits[scene.id],attachmentIds:[]}] : []);
+        onSend('请按以下审查建议修改，未列出的场景保持不变：\n'+entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`).join('\n'), [], {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries,sceneEditCount:entries.length,sceneEditIds:entries.map(e=>e.sceneId),sceneEditRequests:d.edits});
+      } else {
+        if (d.text) { const next = text.includes(d.text) ? text : [text,d.text].filter(Boolean).join('\n\n'); setText(next); onTextChange?.(next); }
+        if (d.edits) { setSceneEdits(prev=>{const next={...prev};Object.entries(d.edits!).forEach(([id,v])=>{next[id]=prev[id]?.includes(v)?prev[id]:[prev[id],v].filter(Boolean).join('\n');});return next;});setScenePickerOpen(true); }
+        if (d.attachments) {
+          setTeachingAttachments(prev=>Array.from(new Map([...prev,...d.attachments!.filter(a=>a.teachingSource)].map(a=>[a.id,a])).values()));
+          setAttachedFiles(prev=>Array.from(new Map([...prev,...d.attachments!.filter(a=>a.type==='image'||a.type==='document').map(a=>({id:a.id,type:a.type as 'image'|'document',name:a.name,url:a.url}))].map(a=>[a.id,a])).values()));
+        }
+        requestAnimationFrame(()=>{textareaRef.current?.scrollIntoView({behavior:'smooth',block:'center'});textareaRef.current?.focus();});
+      }
+      d.accepted = true;
+    }
+    window.addEventListener(HANDOFF,receive); return ()=>window.removeEventListener(HANDOFF,receive);
+  },[currentConversationId,currentVideo,disabled,text,attachedFiles,teachingAttachments,sceneEdits,annotationBatch,modeKey,onSend,onTextChange]);
   useEffect(() => {
     function restore(event:Event) {
       const detail=(event as CustomEvent<RestoreEditDetail>).detail;
@@ -549,8 +579,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
   },[currentVideo,centered,text,attachedFiles,teachingAttachments,sceneEdits,annotationBatch,onTextChange]);
   const selectedSceneIds = currentVideo?.segments.filter(scene => Object.hasOwn(sceneEdits, scene.id)).map(scene => scene.id) || [];
   const hasSceneEditContent = selectedSceneIds.some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
-  const submittedSceneIds = selectedSceneIds.filter(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
-  const canSend = (text.trim().length > 0 || attachedFiles.some(f => !f.loading) || teachingAttachments.length > 0 || lockedAttachments.length > 0 || Boolean(annotationBatch?.annotations.length) || hasSceneEditContent) && !disabled && !awaitingVideoAccess && !selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading));
+  const submittedSceneIds = (discussing ? [] : selectedSceneIds).filter(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
+  const canSend = (text.trim().length > 0 || attachedFiles.some(f => !f.loading) || teachingAttachments.length > 0 || lockedAttachments.length > 0 || (!discussing && Boolean(annotationBatch?.annotations.length)) || (!discussing && hasSceneEditContent)) && !disabled && !awaitingVideoAccess && !selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading));
   const homepagePromptChips = effectiveFormat === 'video'
     ? VIDEO_HOMEPAGE_PROMPT_GROUPS[homepagePromptGroupIndex % VIDEO_HOMEPAGE_PROMPT_GROUPS.length]
     : HOMEPAGE_PROMPT_GROUPS[homepagePromptGroupIndex % HOMEPAGE_PROMPT_GROUPS.length].map(prompt => ({ label: prompt, prompt }));
@@ -565,6 +595,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const previewTeachingAttachment = teachingAttachments.find(item => item.id === previewTeachingAttachmentId) || null;
 
   const materialUsagePlaceholder = (() => {
+    if (discussing) return currentVideo ? '先聊聊当前课件：哪些地方想优化？可以讨论教学、玩法、画面或节奏。' : '先聊聊你的课件想法，也可以添加教学材料，一起确定方案。';
     if (teachingUsageGuidance) return teachingUsageGuidance.placeholder;
     if (imageFiles.length > 0 && documentFiles.length > 0) {
       return '请分别说明图片和文档的用途，例如：图片作为角色素材，文档用于提取题目内容';
@@ -656,7 +687,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         sourceTitle: `场景「${scene.title}」修改参考图`,
       })))),
     ];
-    const annotationPrompt = annotationBatch?.annotations.length
+    const annotationPrompt = !discussing && annotationBatch?.annotations.length
       ? buildPreviewAnnotationPrompt(annotationBatch)
       : '';
     const sceneEditLines = currentVideo?.segments
@@ -677,7 +708,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     onSend(
       requestText,
       readyAttachments,
-      effectiveFormat === 'video' ? { generationModeId: generationPreferences.generationModeId, visualStyleMode: 'smart', voiceMode: 'smart', contentFormat: 'video' } : { ...generationPreferences, contentFormat: effectiveFormat },
+      (currentVideo || isDiscussionChat || (centered && effectiveFormat === 'video')) ? { interactionMode: discussing ? 'discuss' : 'generate', generationModeId: generationPreferences.generationModeId, visualStyleMode: 'smart', voiceMode: 'smart', contentFormat: 'video' } : { ...generationPreferences, contentFormat: centered ? effectiveFormat : 'h5' },
       annotationPrompt || sceneEditLines.length
         ? {
             displayText: trimmed || undefined,
@@ -701,9 +732,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     onTextChange?.('');
     setAttachedFiles([]);
     setTeachingAttachments([]);
-    setSceneEdits({});
-    setSceneEditImages({});
-    setScenePickerOpen(false);
+    if (!discussing) {setSceneEdits({}); setSceneEditImages({}); setScenePickerOpen(false);}
     setGenerationPreferences({
       visualStyleMode: 'smart',
       visualStyleEnhancementIds: undefined,
@@ -713,7 +742,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       htmlModelId: 'gemini-3.1-pro',
       imageModelId: 'jimeng-5.0',
     });
-  }, [awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
+  }, [centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
 
   const applyHomepagePromptChip = useCallback((prompt: string, demoFixture?: 'wukong') => {
     const example = demoFixture === 'wukong' || prompt === VIDEO_EXAMPLE_PROMPT;
@@ -1167,7 +1196,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         {centered && (
           <div className="vc-format-choice" aria-hidden={videoAccessStatus === 'loading' || videoAccessStatus === 'error' || undefined}>
             {videoAccess && <>
-            <button type="button" className={'vc-format-toggle'+(effectiveFormat === 'video' ? ' active' : '')} aria-pressed={effectiveFormat === 'video'} onClick={() => setFormat(effectiveFormat === 'video' ? 'h5' : 'video')}>
+            <button type="button" className={'vc-format-toggle'+(effectiveFormat === 'video' ? ' active' : '')} aria-pressed={effectiveFormat === 'video'} onClick={() => {setFormat(effectiveFormat === 'video' ? 'h5' : 'video');useNextVersion.getState().setMode(modeKey,'generate');}}>
               <Film size={16}/><span>视频互动课件</span>{effectiveFormat === 'video' && <Check size={13}/>}
             </button>
             <span className="vc-format-choice-hint">{effectiveFormat === 'video' ? '先用视频讲故事，再穿插互动练习' : '默认生成互动课件；选中后加入视频场景'}</span>
@@ -1219,6 +1248,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         >
           {centered && welcomeRobotUrl && <span className="agent-welcome-robot-anchor"><img className="agent-welcome-robot" src={welcomeRobotUrl} alt="" /></span>}
           {centered && (videoAccessStatus === 'loading' || videoAccessStatus === 'error') && <div className="agent-create-skeleton-input" aria-hidden="true"><span className="agent-create-skeleton-line" /><div className="agent-create-skeleton-tools"><span /><span /><i /><b /></div></div>}
+          {supportsDiscussion && <div className="nv-mode-bar"><div className="nv-mode-switch" role="group" aria-label="工作模式"><button type="button" disabled={disabled} aria-pressed={!discussing} onClick={()=>useNextVersion.getState().setMode(modeKey,'generate')}><Sparkles size={14}/>生成课件</button><button type="button" disabled={disabled} aria-pressed={discussing} onClick={()=>useNextVersion.getState().setMode(modeKey,'discuss')}>对话模式</button></div><span>{discussing?'先讨论优化方案，确认后再生成':'发送后开始生成或修改课件'}</span></div>}
           {isDraggingFiles && (
             <div style={styles.dragHint}>松开即可上传图片、PDF、Word 或 MD 材料</div>
           )}
@@ -1328,7 +1358,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             </div>
           )}
 
-              {!centered && currentVideo && (
+              {!centered && currentVideo && !discussing && (
                 <div className="ci-scene-controls"><div className="ci-scene-controls-start"><button
                   type="button"
                   disabled={disabled}
@@ -1349,7 +1379,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 </div>
               )}
 
-          {scenePickerOpen && currentVideo && (
+          {scenePickerOpen && currentVideo && !discussing && (
             <div style={styles.scenePickerPanel}>
               <div style={styles.scenePickerHeader}>
                 <div>
@@ -1553,7 +1583,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 }}
               />
 
-              {!(centered ? effectiveFormat === 'video' : Boolean(currentVideo)) && <><span className="aug-toolbar-divider" />
+              {!supportsDiscussion && <><span className="aug-toolbar-divider" />
               <GenerationPreferencePicker
                 voiceLabel={(centered ? effectiveFormat === 'video' : Boolean(currentVideo)) ? '旁白音色' : '课件音色'}
                 value={currentVideo?.preferences || generationPreferences}
@@ -1643,7 +1673,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                   }}
                   disabled={!canSend}
                   onClick={() => handleSendWithFiles()}
-                  aria-label={`发送，${sendShortcutLabel}`}
+                  aria-label={`${discussing ? '发送对话' : '发送'}，${sendShortcutLabel}`}
                 >
                   <SendHorizontal size={18} color="#FFFFFF" />
                 </button>

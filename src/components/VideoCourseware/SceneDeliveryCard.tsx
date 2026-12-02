@@ -77,7 +77,7 @@ export default function SceneDeliveryCard({project,children,demoElapsedMs}:{proj
  const rows=[
   {title:'视频片段生成',active:'正在生成场景视频',complete:'视频片段已就绪',pending:'按已确认的场景方案生成视频'},
   {title:'互动课件编排',active:'正在串联视频、讲解与互动练习',complete:'整课页面与互动已编排完成',pending:'将视频与互动内容编排为完整课件'},
-  {title:'课件检查与优化',active:'正在检查播放与互动衔接，发现问题时修复',complete:'课件检查与优化已完成',pending:'检查课件内容，按需修复问题'},
+  {title:'课件自动审查',active:'正在整理课件问题与修改建议',complete:'审查建议将在结果中列出，等待你确认',pending:'检查教学、交互、视觉与音画，整理建议'},
   {title:'课件打包',active:'正在整理课件资源，即将可以预览',complete:'视频互动课件已生成',pending:'装配运行配置、校验资源并打包'},
  ];
  return <section className="vc-card vc-delivery-card">

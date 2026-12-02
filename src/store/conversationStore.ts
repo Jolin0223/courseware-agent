@@ -1,3 +1,4 @@
+import {removeDiscussionHistory, renameDiscussionHistory} from '../components/NextVersion/state';
 import { create } from 'zustand';
 import type { Conversation, ConversationMessage, GenerationProgress, GenerationStage, CoursewareResult, RequirementFramework, UserMaterialMessage, MessageType } from '../types';
 import { mockConversations, createEmptyConversation, generateRequirementFromPrompt } from '../data/mockConversations';
@@ -126,16 +127,16 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     return { conversationId: newConv.id, coursewareId };
   },
 
-  deleteConversation: (id) => set((state) => ({
+  deleteConversation: (id) => {removeDiscussionHistory(id);set((state) => ({
     conversations: state.conversations.filter((c) => c.id !== id),
     activeConversationId: state.activeConversationId === id ? null : state.activeConversationId,
-  })),
+  }));},
 
-  renameConversation: (id, title) => set((state) => ({
+  renameConversation: (id, title) => {renameDiscussionHistory(id,title);set((state) => ({
     conversations: state.conversations.map((c) =>
       c.id === id ? { ...c, title } : c
     ),
-  })),
+  }));},
 
   togglePinConversation: (id) => set((state) => ({
     conversations: state.conversations.map((c) =>

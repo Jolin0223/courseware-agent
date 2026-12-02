@@ -45,7 +45,7 @@ await send();s=await state();assert.equal(s.id,id);assert.equal(s.projects.lengt
 console.log('PASS multi-turn discussion -> editable proposal -> same conversation generation with sources');
 await page.goto(base+'/?demoEntry=next-version');await page.locator('.nv-review').waitFor();await page.getByText('有 2 项建议需要你确认',{exact:true}).waitFor();
 assert.equal(await page.locator('.nv-review').evaluate(el=>Boolean(el.closest('.vc-result-scenes'))),false);
-assert.equal(await page.locator('.nv-mode-bar').evaluate(el=>Boolean(el.closest('.agent-chat-input-shell'))),false);
+assert.equal(await page.locator('.agent-chat-input-toolbar').getByRole('group',{name:'工作模式'}).count(),1);
 await page.locator('.nv-review').scrollIntoViewIfNeeded();await page.screenshot({path:out+'after-review.png'});
 s=await state();const rev=s.projects.find(p=>p.conversationId===s.id).revision;
 await page.getByLabel('全选建议',{exact:true}).uncheck();assert.equal(await page.getByRole('button',{name:'确认并发送修改',exact:true}).isDisabled(),true);

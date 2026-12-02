@@ -1,7 +1,7 @@
 {
-  "release": "20261202-failure-dual-retry",
+  "release": "20261202-failure-clear-retry-labels",
   "date": "2026-12-02",
-  "description": "生成失败普通回复；修改失败支持重试和调整后重试；失败按钮统一34px；音频直接重试；云盘封面预览与复选框热区分离",
+  "description": "生成失败普通回复；修改失败支持直接重试和修改需求后重试；失败按钮统一34px；音频直接重试；云盘封面预览与复选框热区分离",
   "failureDemo": "/failure-demo",
   "demoOnly": true
 }

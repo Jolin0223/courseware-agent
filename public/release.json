@@ -1,6 +1,7 @@
 {
-  "release": "20261130-wukong-demo-entry",
-  "date": "2026-11-30",
-  "description": "恢复悟空首位与演示素材绑定；三块石头挡洞，只搬顶部发光石头",
+  "release": "20261202-failure-demo-and-cloud-preview",
+  "date": "2026-12-02",
+  "description": "生成失败普通回复；输入框文字与图片调整后重试；音频直接重试；云盘封面预览与复选框热区分离",
+  "failureDemo": "/failure-demo",
   "demoOnly": true
 }

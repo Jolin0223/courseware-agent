@@ -1,3 +1,6 @@
+import {retryResourceUpdate} from '../components/VideoCourseware/sceneRevisionActions';
+import {restoreFailedEdit,inputFailureRequest} from '../components/VideoCourseware/restoreFailedEdit';
+import TaskFailureReply from '../components/VideoCourseware/TaskFailureReply';
 import MessageExpandButton from '../components/Generator/MessageExpandButton';
 import SceneEditMessage from '../components/Generator/SceneEditMessage';
 import ChatLoadingDots from '../components/Generator/ChatLoadingDots';
@@ -2019,6 +2022,8 @@ function AssistantMessage({
       const draft = workflowProject?.courseDraft;
       const currentRun = String(draft?.startedAt) === workflowMessage.runId;
       const pending = currentRun && draft?.status === 'generating';
+      if(currentRun&&draft?.status==='failed'&&workflowProject)return <div style={styles.messageAssistant}><AIAvatar/><TaskFailureReply key={workflowMessage.runId} error={draft.error||''} editing adjustBeforeRetry={Boolean(inputFailureRequest(workflowProject))} onRetry={!draft.error?.includes('未接入')?()=>inputFailureRequest(workflowProject)?restoreFailedEdit(workflowProject.id):startCourseDraft(workflowProject.id):undefined}/></div>;
+
       const completed = Boolean(workflowProject && workflowProject.revision > baseVersion);
       const text = pending
         ? `已收到修改，正在生成第${baseVersion + 1}版。完成前可继续查看第${baseVersion}版。`
@@ -2030,7 +2035,8 @@ function AssistantMessage({
     if(workflowMessage?.stage==='resource-update'){
       const event=workflowProject?.workflowEvents?.find(e=>e.runId===workflowMessage.runId);
       const pending=event?.status==='generating';
-      return <div style={styles.messageAssistant} data-resource-update-message={event?.runId}><AIAvatar/><div><div style={styles.assistantBubble}>{event?.status==='failed'?event.error:event?.status==='completed'?`已更新 ${event.sceneCount||1} 个场景，新版本已生成。`:`${event?.confirmation||'替换了素材'}，正在重新生成...`}</div>{pending&&<ChatLoadingDots/>}</div></div>;
+      if(event?.status==='failed')return <div style={styles.messageAssistant}><AIAvatar/><TaskFailureReply key={event.runId} error={event.error||''} editing adjustBeforeRetry={false} onRetry={workflowProject?.sceneRevisions?.['resource-update']?.id===event.runId&&workflowProject.sceneRevisions['resource-update'].status==='failed'&&workflowProject.sceneRevisions['resource-update'].baseVersion===workflowProject.revision?()=>retryResourceUpdate(workflowProject.id,event.runId):undefined}/></div>;
+      return <div style={styles.messageAssistant} data-resource-update-message={event?.runId}><AIAvatar/><div><div style={styles.assistantBubble}>{event?.status==='completed'?`已更新 ${event.sceneCount||1} 个场景，新版本已生成。`:`${event?.confirmation||'替换了素材'}，正在重新生成...`}</div>{pending&&<ChatLoadingDots/>}</div></div>;
     }
 
     // Hide the finished generation row without unmounting an open scene-preview portal.

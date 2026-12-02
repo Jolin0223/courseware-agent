@@ -231,13 +231,11 @@
 .aug-preview-batch-delete { border: 1px solid #F2C7CC; color: #C74454; display: inline-flex; align-items: center; gap: 5px; }
 .aug-preview-batch-delete:disabled { border-color: #E2E8F0; color: #B7C0CC; cursor: not-allowed; }
 .aug-preview-page-grid { display: grid; grid-template-columns: repeat(auto-fill, 176px); align-items: start; justify-content: start; gap: 12px; }
-.aug-preview-page-card { min-width: 0; border: 1px solid #E2E8F0; border-radius: 8px; background: #FFF; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.aug-preview-page-card { position: relative; padding: 7px; min-width: 0; border: 1px solid #E2E8F0; border-radius: 8px; background: #FFF; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
 .aug-preview-page-card.is-selected { border-color: #7DB3FF; box-shadow: 0 0 0 2px rgba(20, 115, 230, .08); }
-.aug-preview-page-select { position: relative; width: 100%; padding: 7px; border: 0; background: transparent; color: inherit; display: grid; text-align: left; cursor: pointer; }
 .aug-content-preview-modal.is-read-only .aug-preview-question-card { padding-left: 16px; }
 .aug-content-preview-modal.is-read-only .aug-preview-word-card { padding-left: 12px; }
-.aug-content-preview-modal.is-read-only .aug-preview-page-select { cursor: default; }
-.aug-preview-page-check { position: absolute; right: 12px; top: 12px; z-index: 2; width: 20px; height: 20px; border: 1px solid #CBD5E1; border-radius: 5px; background: rgba(255,255,255,.96); color: #FFF; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(15,23,42,.08); }
+.aug-preview-page-check { padding: 0; cursor: pointer; position: absolute; right: 12px; top: 12px; z-index: 2; width: 20px; height: 20px; border: 1px solid #CBD5E1; border-radius: 5px; background: rgba(255,255,255,.96); color: #FFF; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(15,23,42,.08); }
 .aug-preview-page-card.is-selected .aug-preview-page-check { border-color: #1473E6; background: #1473E6; }
 .aug-preview-page-thumb { aspect-ratio: 16 / 9; padding: 18px 12px 12px; border: 1px solid #E2E8F0; border-radius: 5px; background: linear-gradient(180deg, #FFF 0 68%, #FFF2C7 68%); display: grid; align-content: center; gap: 5px; overflow: hidden; text-align: center; }
 .aug-preview-page-thumb i { color: #F59E0B; font-size: 12px; font-style: normal; }

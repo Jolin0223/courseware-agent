@@ -1,3 +1,4 @@
+import CloudPagePreview from './CloudPagePreview';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpenText, Check, ChevronDown, ChevronUp, Database, Pause, Play, Plus, Presentation, Trash2, Video, X } from 'lucide-react';
@@ -37,8 +38,8 @@ const getWordItems = (source: TeachingContentSource): TeachingWordItem[] => (
 const getPageItems = (source: TeachingContentSource): TeachingCloudPageItem[] => (
   source.pageItems || (source.pageNumbers || []).map(pageNumber => ({
     pageNumber,
-    title: pageNumber === 1 ? 'Unit Review' : pageNumber % 3 === 0 ? 'Ask and answer' : 'rainy · cloudy',
-    subtitle: pageNumber % 2 === 0 ? 'sunny · windy' : 'listen · choose',
+    title: pageNumber === 1 ? 'Unit 1 Colours' : pageNumber % 3 === 0 ? 'Grammar Focus' : 'Word Focus',
+    subtitle: pageNumber % 2 === 0 ? 'listen · choose' : 'look · match',
   }))
 );
 
@@ -87,6 +88,7 @@ export default function TeachingContentPreviewModal({
   onRemove,
   onAdd,
 }: TeachingContentPreviewModalProps) {
+  const [largePage,setLargePage]=useState<TeachingCloudPageItem|null>(null);
   const [playingWordId, setPlayingWordId] = useState<string | null>(null);
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string | number>>(new Set());
   const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<string>>(new Set());
@@ -256,16 +258,13 @@ export default function TeachingContentPreviewModal({
           {source.type === 'cloud-pages' && <>
             <div className="aug-preview-page-grid">{pageItems.map(page => {
               const selected = selectedItemIds.has(page.pageNumber);
-              const pageContent = <>
-                <span className="aug-preview-page-thumb"><i>Weather</i><b>{page.title}</b><small>{page.subtitle}</small></span>
-                <span className="aug-preview-page-footer">原课件第 {page.pageNumber} 页</span>
-              </>;
               return (
                 <article key={page.pageNumber} className={`aug-preview-page-card ${selected ? 'is-selected' : ''}`}>
-                  {readOnly ? <div className="aug-preview-page-select">{pageContent}</div> : <button type="button" className="aug-preview-page-select" aria-pressed={selected} onClick={() => toggleItemSelection(page.pageNumber)}>
-                    <span className="aug-preview-page-check">{selected && <Check size={13} />}</span>
-                    {pageContent}
-                  </button>}
+                  <button type="button" className="cloud-page-cover" aria-label={`放大第 ${page.pageNumber} 页`} title="点击封面查看大图" onClick={()=>setLargePage(page)}>
+                    <span className="aug-preview-page-thumb"><i>Go Starters!</i><b>{page.title}</b><small>{page.subtitle}</small></span>
+                  </button>
+                  {!readOnly && <button type="button" role="checkbox" aria-checked={selected} aria-label={`选择第 ${page.pageNumber} 页`} className="aug-preview-page-check" onClick={()=>toggleItemSelection(page.pageNumber)}>{selected&&<Check size={13}/>}</button>}
+                  <span className="aug-preview-page-footer">原课件第 {page.pageNumber} 页</span>
                 </article>
               );
             })}</div>
@@ -281,6 +280,7 @@ export default function TeachingContentPreviewModal({
           }}><Plus size={15} />{addLabel}</button>}<button type="button" className="aug-button-primary" onClick={closeModal}>{readOnly ? '关闭' : '完成'}</button></div>
         </footer>
       </section>
+      {largePage&&<CloudPagePreview page={largePage.pageNumber} title={largePage.title||'课件页面'} subtitle={largePage.subtitle} onClose={()=>setLargePage(null)}/>}
       {activeAnalysisVideo?.analysisVideoUrl && <div className="aug-analysis-video-mask" onMouseDown={event => { if (event.target === event.currentTarget) setActiveAnalysisVideo(null); }}>
         <section className="aug-analysis-video-modal" role="dialog" aria-modal="true" aria-labelledby="aug-analysis-video-title">
           <header>

@@ -1,3 +1,5 @@
+import {openFailureDemo,failureDemoAvailable,failureDemoEntries,type FailureDemoEntry} from './components/VideoCourseware/editFailureDemo';
+import TaskFailureReview from './pages/TaskFailureReview';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
@@ -49,6 +51,14 @@ function AppContent() {
   const activeConversationId = useConversationStore((s) => s.activeConversationId);
   const coursewares = useCoursewareStore((s) => s.coursewares);
   const showNoPermissionPage = isNoPermissionQuery(location.search);
+
+  useEffect(()=>{
+    const entry=new URLSearchParams(location.search).get('demoEntry');
+    if(!failureDemoAvailable||!entry||!(entry in failureDemoEntries))return;
+    let cancelled=false;
+    void openFailureDemo(entry as FailureDemoEntry,()=>cancelled).catch(()=>{if(!cancelled)toast('演示加载失败，请刷新后重试');});
+    return()=>{cancelled=true;};
+  },[location.search]);
 
   const showVideoCloneUnavailable = new URLSearchParams(location.search).get('demoEntry') === 'video-clone-unavailable';
   const showVideoCloneNotice = useCallback(() => {
@@ -335,6 +345,8 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/failure-demo" element={<TaskFailureReview />} />
+        <Route path="/task-failure-review" element={<TaskFailureReview />} />
         <Route path="/generation-progress" element={<GenerationProgressReview />} />
         <Route path="/" element={<AppContent />}>
           <Route index element={<GeneratorPage />} />

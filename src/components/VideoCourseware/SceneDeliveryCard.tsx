@@ -1,3 +1,5 @@
+import {restoreFailedEdit,inputFailureRequest} from './restoreFailedEdit';
+import TaskFailureReply from './TaskFailureReply';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -18,16 +20,17 @@ function CourseDraftBar({project}:{project:VideoProject}){
  const draft=project.courseDraft;
  const busy=draft?.status==='generating';
  if(!draft)return null;
+ if(draft.status==='failed'&&draft.startedAt&&draft.messageId)return null;
+ if(draft.status==='failed')return <TaskFailureReply error={draft.error||''} editing adjustBeforeRetry={Boolean(inputFailureRequest(project))} onRetry={!draft.error?.includes('未接入')?()=>inputFailureRequest(project)?restoreFailedEdit(project.id):startCourseDraft(project.id):undefined}/>;
  return <section className="vc-course-draft" aria-label="视频互动课件修改草稿">
   <div className="vc-course-draft-heading"><strong>{busy?'修改已提交':`${draft.sceneIds.length} 个场景有待生成修改`}</strong><span>基于第 {draft.baseVersion} 版</span></div>
   <p>{busy?'生成进度见下方对话，当前仍可查看上一版。':'可继续逐场景修改；全部生成后，更新为一个新的视频互动课件版本。'}</p>
   <div className="vc-draft-scenes">{draft.sceneIds.map(id=><span key={id}>{draft.snapshot.segments.find(s=>s.id===id)?.title}</span>)}</div>
   {draft.instruction&&<details className="vc-draft-instruction"><summary>查看修改意见</summary><p>{draft.instruction}</p></details>}
-  {draft.error&&<p className="vc-error" role="alert">{draft.error} 上一版仍可预览。</p>}
   <div className="vc-course-draft-actions">
    <span role="status">{busy?'完成后可预览，当前仍可查看上一版':'草稿已保存，当前预览为上一版'}</span>
    <button className="vc-text-btn" disabled={busy} onClick={()=>setDiscarding(true)}>放弃草稿</button>
-   <button className="vc-btn primary" disabled={busy||Object.values(project.sceneRevisions||{}).some(r=>r.status==='generating')} onClick={()=>startCourseDraft(project.id)}>{busy?'已提交':draft.status==='failed'?'重新生成视频互动课件':'全部生成'}</button>
+   <button className="vc-btn primary" disabled={busy||Object.values(project.sceneRevisions||{}).some(r=>r.status==='generating')} onClick={()=>startCourseDraft(project.id)}>{busy?'已提交':'全部生成'}</button>
   </div>
   {discarding&&<div className="vc-draft-discard" role="dialog" aria-label="放弃视频互动课件草稿"><strong>放弃这次已保存的全部修改？</strong><div><button className="vc-btn" onClick={()=>setDiscarding(false)}>取消</button><button className="vc-btn danger" onClick={()=>discardCourseDraft(project.id)}>放弃草稿</button></div></div>}
  </section>;
@@ -63,7 +66,9 @@ export const GENERATION_DEMO_DURATION=29000;
 export default function SceneDeliveryCard({project,children,demoElapsedMs}:{project:VideoProject;children?:ReactNode;demoElapsedMs?:number}){
  const [now,setNow]=useState(Date.now());
  useEffect(()=>{if(!['scenes-loading','video-loading','assembling'].includes(project.phase))return;const timer=window.setInterval(()=>setNow(Date.now()),300);return()=>clearInterval(timer);},[project.phase]);
- const stopped=['failed','paused'].includes(project.phase);
+ // A failure is a conversation result, never an estimated progress step.
+ if(project.phase==='failed')return null;
+ const stopped=project.phase==='paused';
  const jobElapsed=project.job?Math.max(0,(stopped?0:now-project.job.start)+project.job.elapsed):0;
  // Preserve the common demo clock when its internal job moves from scenes (14s) to assembly (15s).
  const elapsed=demoElapsedMs??(jobElapsed+(project.job?.kind==='assembly'?14000:0));
@@ -82,7 +87,7 @@ export default function SceneDeliveryCard({project,children,demoElapsedMs}:{proj
    const complete=i<step,active=i===step&&!complete;
    const Icon=complete?CheckCircle2:active?(stopped?AlertCircle:Loader2):Circle;
    return <li key={row.title} data-state={complete?'complete':active?'active':'pending'} aria-current={active?'step':undefined}>
-    <Icon size={18} className={active&&!stopped?'vc-spin':''}/><strong>{row.title}</strong><span>{complete?row.complete:active?(stopped?'处理已暂停，已完成内容保留':row.active):row.pending}</span>
+    <Icon size={18} className={active&&!stopped?'vc-spin':''}/><strong>{row.title}</strong><span>{complete?row.complete:active?(stopped?'处理已暂停':row.active):row.pending}</span>
    </li>;
   })}</ol>
   {children}

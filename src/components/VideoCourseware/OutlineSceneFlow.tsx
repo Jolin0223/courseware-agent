@@ -1,3 +1,4 @@
+import { taskFailureCopy } from './taskFailureCopy';
 import AutoGrowPlanTextarea from './AutoGrowPlanTextarea';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -23,9 +24,9 @@ import './outlineSceneFlow.css';
 function Controls({project}:{project:VideoProject}){
  const store=useVideoCoursewareStore();
  if(!project.job)return null;
- const stopped=['paused','failed'].includes(project.phase);
+ const stopped=project.phase==='paused';
  if(!stopped)return null;
- return <div className="of-job-controls">{project.error&&<p role="alert">{project.error}</p>}<button className="vc-btn" onClick={()=>store.update(project.id,{phase:'plan',job:undefined,error:undefined})}>返回教学大纲</button>{!project.error?.includes('未接入')&&<button className="vc-btn" onClick={()=>store.resume(project.id)}>继续处理未完成内容</button>}</div>;
+ return <div className="of-job-controls">{project.error&&<p className="task-incomplete-copy" role="status">{taskFailureCopy(project.error)}</p>}<button className="vc-btn" onClick={()=>store.update(project.id,{phase:'plan',job:undefined,error:undefined})}>返回教学大纲</button>{!project.error?.includes('未接入')&&<button className="vc-btn" onClick={()=>store.resume(project.id)}>{project.phase==='failed'?'重试':'继续处理'}</button>}</div>;
 }
 function Outline({project}:{project:VideoProject}){
  const confirmationDock=useContext(ConfirmationDockContext);
@@ -102,7 +103,7 @@ function Outline({project}:{project:VideoProject}){
  <label className="vc-plan-goal of-design-style">设计风格<AutoGrowPlanTextarea aria-label="设计风格" readOnly={readOnly} value={project.framework.designStyle} placeholder="描述画面风格、配色、布局，以及文字和按钮的呈现方式。" onChange={e=>store.update(project.id,{framework:{...project.framework,designStyle:e.target.value}})}/></label>
  {dragGhost&&<div className="of-drag-ghost" style={{left:dragGhost.x,top:dragGhost.y,width:dragGhost.width}}><GripVertical size={16}/><span>{dragGhost.title}</span></div>}
  </div>;
- return <div className="vc-workflow of-outline" data-video-plan={project.id}><RequirementCard title="视频互动课件需求确认" framework={project.framework} readOnly={readOnly} bodyContent={contents}/>
+ return <div className="vc-workflow of-outline" data-video-plan={project.id}><RequirementCard title="视频互动课件需求确认" framework={project.framework} readOnly={readOnly} bodyContent={contents}/><Controls project={project}/>
  {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>confirmOutline(project.id)}>确认需求，继续生成</button></div>,confirmationDock)}
  {removing&&removePopoverStyle&&createPortal(<div ref={removePopover} className="of-delete-popover" role="dialog" aria-label="确认删除章节" style={removePopoverStyle}><strong>删除本章及其后续场景安排？</strong><div className="of-delete-actions"><button className="vc-btn" onClick={()=>{setRemoving(null);removeTrigger.current?.focus();}}>取消</button><button className="vc-btn danger" onClick={()=>{store.update(project.id,{chapters:chapters.filter(c=>c.id!==removing)});setRemoving(null);}}>删除章节</button></div></div>,document.body)}
 
@@ -154,5 +155,5 @@ export default function OutlineSceneFlow({project,stage,runId}:{project:VideoPro
  if(stage==='plan')return <Outline project={project}/>;
  if(!old&&['planning','plan'].includes(project.phase))return null;
  if(stage==='assembly'||(stage==='production'&&(old||project.phase==='assets-review')))return null;
- return <div className="vc-workflow of-flow" data-workflow-stage={stage}>{stage==='assets'?<MaterialCards project={current}/>:stage==='video-plan'?<Scenes project={current} readOnly={old||project.phase!=='assets-review'}/>:<SceneDeliveryCard project={current}><Controls project={current}/></SceneDeliveryCard>}</div>;
+ return <div className="vc-workflow of-flow" data-workflow-stage={stage}>{stage==='assets'?<MaterialCards project={current}/>:stage==='video-plan'?<><Scenes project={current} readOnly={old||project.phase!=='assets-review'}/><Controls project={current}/></>:<SceneDeliveryCard project={current}><Controls project={current}/></SceneDeliveryCard>}</div>;
 }

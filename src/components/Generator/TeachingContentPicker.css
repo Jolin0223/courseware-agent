@@ -898,7 +898,7 @@
   gap: 14px 10px;
 }
 
-.iteach-cloud-page-grid > button {
+.iteach-cloud-page-card {
   position: relative;
   min-width: 0;
   padding: 4px;
@@ -911,10 +911,10 @@
   overflow: hidden;
   font-size: 12px;
   text-align: center;
-  cursor: pointer;
+  cursor: default;
 }
 
-.iteach-cloud-page-grid > button.is-selected {
+.iteach-cloud-page-card.is-selected {
   border-color: #9dc8ff;
   background: #eaf3ff;
   color: #1473e6;
@@ -925,8 +925,10 @@
   right: 7px;
   top: 7px;
   z-index: 2;
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  cursor: pointer;
   border: 1px solid #cdd2d8;
   border-radius: 3px;
   background: #fff;

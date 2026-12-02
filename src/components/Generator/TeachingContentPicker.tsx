@@ -1,3 +1,4 @@
+import CloudPagePreview from './CloudPagePreview';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -138,6 +139,7 @@ export default function TeachingContentPicker({
   const initialQuestions = editingSource?.type === 'question-bank' ? editingSource.questionItems || [] : [];
   const initialWords = editingSource?.type === 'word-book' ? editingSource.wordItems || [] : [];
   const initialPages = editingSource?.type === 'cloud-pages' ? editingSource.pageNumbers || [] : [];
+  const [largePage, setLargePage] = useState<number|null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuDirection, setMenuDirection] = useState<'up' | 'down'>('up');
   const [menuPosition, setMenuPosition] = useState<{ left: number; top: number | 'auto'; bottom: number | 'auto' }>({ left: 0, top: 0, bottom: 'auto' });
@@ -405,17 +407,17 @@ export default function TeachingContentPicker({
             <header className="iteach-cloud-header"><strong>云盘导入</strong><button className="iteach-close-button" onClick={closePicker} aria-label="关闭"><X size={18} /></button></header>
             <div className="iteach-cloud-body">
               <aside className="iteach-cloud-tree">
-                <button className="is-root"><ChevronDown size={13} /><Cloud size={16} />集团云盘</button>
+                <button className="is-root" onClick={()=>setCloudScope('group')}><ChevronDown size={13} /><Cloud size={16} />集团云盘</button>
                 {['编程', '博文妙笔', '创客', '机器人', '美术', '脑力与思维', '思辨与口才', '书法', '数学', '双语故事表演', '语文', '英语'].map(item => <button key={item} className={item === '双语故事表演' ? 'is-active' : ''}><ChevronRight size={12} /><Folder size={15} />{item}</button>)}
                 <button className="is-root" onClick={() => setCloudScope('school')}><ChevronRight size={13} /><Library size={16} />校本云盘</button>
                 <button className="is-root" onClick={() => setCloudScope('personal')}><ChevronRight size={13} /><Cloud size={16} />个人云盘</button>
               </aside>
               <main className="iteach-cloud-files">
-                <div className="iteach-cloud-toolbar"><div><button><ArrowLeft size={16} />返回</button><span>集团云盘</span><ChevronRight size={13} /><span>【01】Y&K切片库</span><ChevronRight size={13} /><strong>【01】YLE Starters双语专项-新编辑器（切片版）</strong><small>（共50个）</small></div><div><label><Search size={15} /><input placeholder="搜索云盘文件" /></label><button aria-label="刷新"><RotateCw size={16} /></button><button className="is-active" aria-label="宫格视图"><Grid2X2 size={16} /></button></div></div>
+                <div className="iteach-cloud-toolbar"><div><button><ArrowLeft size={16} />返回</button><span>{cloudScope==='group'?'集团云盘':cloudScope==='school'?'校本云盘':'个人云盘'}</span><ChevronRight size={13} /><span>【01】Y&K切片库</span><ChevronRight size={13} /><strong>【01】YLE Starters双语专项-新编辑器（切片版）</strong><small>（共50个）</small></div><div><label><Search size={15} /><input placeholder="搜索云盘文件" /></label><button aria-label="刷新"><RotateCw size={16} /></button><button className="is-active" aria-label="宫格视图"><Grid2X2 size={16} /></button></div></div>
                 <div className="iteach-cloud-columns"><span>名称</span><span>创建人</span><span>最近修改</span><span>大小</span><i /></div>
                 <div className="iteach-cloud-file-list">{cloudFiles.map(file => {
                   const selected = selectedCloudFileId === file.id;
-                  return <button key={file.id} className={selected ? 'is-selected' : ''} onClick={() => { setSelectedCloudFileId(file.id); setSelectedPages(new Set()); setCloudPageBatch(0); setValidationMessage(''); }}><span className="iteach-cloud-radio">{selected && <Check size={11} />}</span><FileText size={18} /><b>{file.name}</b><small>{file.owner}</small><small>{file.date}</small><small>{file.size}</small><Eye size={15} /></button>;
+                  return <button key={file.id} className={selected ? 'is-selected' : ''} onClick={() => { if(file.id===selectedCloudFileId)return; setSelectedCloudFileId(file.id); setSelectedPages(new Set()); setCloudPageBatch(0); setValidationMessage(''); }}><span className="iteach-cloud-radio">{selected && <Check size={11} />}</span><FileText size={18} /><b>{file.name}</b><small>{file.owner}</small><small>{file.date}</small><small>{file.size}</small><Eye size={15} /></button>;
                 })}</div>
                 <div className="iteach-cloud-pagination"><span>共 50 条</span><button disabled>‹</button>{[1, 2, 3, 4, 5].map(page => <button key={page} className={page === 1 ? 'is-active' : ''}>{page}</button>)}<button>›</button><button>10条/页<ChevronDown size={12} /></button></div>
               </main>
@@ -424,7 +426,11 @@ export default function TeachingContentPicker({
           setValidationMessage('');
           setSelectedPages(selectedPages.size === selectedCloudFile.pages ? new Set() : new Set(Array.from({ length: selectedCloudFile.pages }, (_, index) => index + 1)));
         }}><span className={selectedPages.size === selectedCloudFile.pages ? 'is-checked' : ''}>{selectedPages.size === selectedCloudFile.pages && <Check size={13} />}</span>全选</button></div>
-                <div className="iteach-cloud-page-grid">{visibleCloudPages.map(page => <button key={page} className={selectedPages.has(page) ? 'is-selected' : ''} onClick={() => toggleInSet(setSelectedPages, page)}><span className="iteach-cloud-page-check">{selectedPages.has(page) && <Check size={12} />}</span><span className={`iteach-cloud-thumb theme-${(page % 3) + 1}`}><i>Go Starters!</i><b>{page === 1 ? 'Unit 1 Colours' : page % 3 === 0 ? 'Grammar Focus' : 'Word Focus'}</b><small>{page % 2 === 0 ? 'listen · choose' : 'look · match'}</small></span><span>{page}.页面{page + 1}</span></button>)}</div>
+                <div className="iteach-cloud-page-grid">{visibleCloudPages.map(page => <div key={page} className={`iteach-cloud-page-card ${selectedPages.has(page)?'is-selected':''}`}>
+                  <button type="button" className="cloud-page-cover" aria-label={`放大第 ${page} 页`} title="点击封面查看大图" onClick={()=>setLargePage(page)}><span className={`iteach-cloud-thumb theme-${(page % 3) + 1}`}><i>Go Starters!</i><b>{page === 1 ? 'Unit 1 Colours' : page % 3 === 0 ? 'Grammar Focus' : 'Word Focus'}</b><small>{page % 2 === 0 ? 'listen · choose' : 'look · match'}</small></span></button>
+                  <button type="button" role="checkbox" aria-checked={selectedPages.has(page)} aria-label={`选择第 ${page} 页`} className="iteach-cloud-page-check" onClick={()=>toggleInSet(setSelectedPages,page)}>{selectedPages.has(page)&&<Check size={12}/>}</button>
+                  <span>原课件第 {page} 页</span>
+                </div>)}</div>
                 {selectedCloudFile.pages > 12 && <div className="iteach-cloud-page-pagination"><button disabled={cloudPageBatch === 0} onClick={() => setCloudPageBatch(previous => Math.max(0, previous - 1))}>上一页</button><span>{cloudPageBatch + 1} / {Math.ceil(selectedCloudFile.pages / 12)}</span><button disabled={(cloudPageBatch + 1) * 12 >= selectedCloudFile.pages} onClick={() => setCloudPageBatch(previous => previous + 1)}>下一页</button></div>}
               </aside>
             </div>
@@ -469,6 +475,7 @@ export default function TeachingContentPicker({
       </button>
       {menu}
       {modal}
+      {largePage!==null&&<CloudPagePreview page={largePage} title={largePage===1?'Unit 1 Colours':largePage%3===0?'Grammar Focus':'Word Focus'} subtitle={largePage%2===0?'listen · choose':'look · match'} onClose={()=>setLargePage(null)}/>}
     </div>
   );
 }

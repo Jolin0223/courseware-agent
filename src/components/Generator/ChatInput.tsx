@@ -1,3 +1,4 @@
+import { RESTORE_FAILED_EDIT, type RestoreEditDetail } from '../VideoCourseware/restoreFailedEdit';
 import AutoGrowSceneTextarea from './AutoGrowSceneTextarea';
 import RevisionHelp from './RevisionHelp';
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
@@ -522,6 +523,30 @@ const ChatInput: React.FC<ChatInputProps> = ({
     : '';
   const currentConversationId = useConversationStore(s => s.activeConversationId);
   const currentVideo = useVideoCoursewareStore(s => centered ? undefined : Object.values(s.projects).find(p => p.conversationId === currentConversationId));
+  useEffect(() => {
+    function restore(event:Event) {
+      const detail=(event as CustomEvent<RestoreEditDetail>).detail;
+      if(!currentVideo||detail.projectId!==currentVideo.id||centered)return;
+      if(text.trim()||attachedFiles.length||teachingAttachments.length||Object.keys(sceneEdits).length||annotationBatch?.annotations.length){
+        toast('输入框里还有未发送的修改，请先处理这些内容，再带回原修改');return;
+      }
+      const message=detail.message,edits=message.sceneEdits||[];
+      const sceneAttachmentIds=new Set(edits.flatMap(e=>e.attachmentIds));
+      setText(edits.length?message.displayText||'':message.text);
+      onTextChange?.(edits.length?message.displayText||'':message.text);
+      setSceneEdits(Object.fromEntries(edits.map(e=>[e.sceneId,e.instruction])));
+      setSceneEditImages(Object.fromEntries(edits.map(e=>[e.sceneId,(message.attachments||[]).filter(a=>e.attachmentIds.includes(a.id)).map(a=>({id:a.id.replace(`scene-reference-${e.sceneId}-`,''),type:'image' as const,name:a.name,url:a.url}))])));
+      const generalAttachments=(message.attachments||[]).filter(a=>!sceneAttachmentIds.has(a.id));
+      setAttachedFiles(generalAttachments.filter(a=>a.type==='image'||a.type==='document').map(a=>({id:a.id,type:a.type as 'image'|'document',name:a.name,url:a.url})));
+      setTeachingAttachments(generalAttachments.filter(a=>a.type!=='image'&&a.type!=='document'));
+      if(message.generationPreferences)setGenerationPreferences(message.generationPreferences);
+      setScenePickerOpen(edits.length>0);
+      detail.accepted=true;
+      requestAnimationFrame(()=>{textareaRef.current?.scrollIntoView({behavior:'smooth',block:'center'});textareaRef.current?.focus({preventScroll:true});});
+    }
+    window.addEventListener(RESTORE_FAILED_EDIT,restore);
+    return ()=>window.removeEventListener(RESTORE_FAILED_EDIT,restore);
+  },[currentVideo,centered,text,attachedFiles,teachingAttachments,sceneEdits,annotationBatch,onTextChange]);
   const selectedSceneIds = currentVideo?.segments.filter(scene => Object.hasOwn(sceneEdits, scene.id)).map(scene => scene.id) || [];
   const hasSceneEditContent = selectedSceneIds.some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
   const submittedSceneIds = selectedSceneIds.filter(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);

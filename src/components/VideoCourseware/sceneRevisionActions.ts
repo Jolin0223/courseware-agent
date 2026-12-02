@@ -145,3 +145,12 @@ export function startResourceUpdate(projectId:string,draft:VideoProject,affected
  conversation.addUserMessage(p.conversationId,event.confirmation);
  conversation.addAssistantMessage(p.conversationId,{videoProjectId:projectId,stage:'resource-update',runId:token},'video-courseware-workflow');
 }
+
+// Repeat the same failed resource operation with its recorded selection and scope.
+// Successful versions are unchanged until the normal resource-update delivery completes.
+export function retryResourceUpdate(projectId:string,runId:string):boolean {
+ const p=useVideoCoursewareStore.getState().projects[projectId],r=p?.sceneRevisions?.['resource-update'];
+ if(!p||!r||r.id!==runId||r.status!=='failed'||!r.candidate||p.phase!=='ready'||p.job||p.revision!==r.baseVersion||p.courseDraft?.status==='generating'||Object.values(p.sceneRevisions||{}).some(item=>item.status==='generating'))return false;
+ useVideoCoursewareStore.getState().update(projectId,{sceneRevisions:{...p.sceneRevisions,'resource-update':{...r,status:'generating',error:undefined,startedAt:Date.now(),elapsed:0,sceneAssemblyStarts:{}}},workflowEvents:p.workflowEvents?.map(e=>e.runId===runId?{...e,status:'generating',error:undefined}:e)});
+ return true;
+}

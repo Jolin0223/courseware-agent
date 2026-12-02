@@ -2022,7 +2022,7 @@ function AssistantMessage({
       const draft = workflowProject?.courseDraft;
       const currentRun = String(draft?.startedAt) === workflowMessage.runId;
       const pending = currentRun && draft?.status === 'generating';
-      if(currentRun&&draft?.status==='failed'&&workflowProject)return <div style={styles.messageAssistant}><AIAvatar/><TaskFailureReply key={workflowMessage.runId} error={draft.error||''} editing adjustBeforeRetry={Boolean(inputFailureRequest(workflowProject))} onRetry={!draft.error?.includes('未接入')?()=>inputFailureRequest(workflowProject)?restoreFailedEdit(workflowProject.id):startCourseDraft(workflowProject.id):undefined}/></div>;
+      if(currentRun&&draft?.status==='failed'&&workflowProject)return <div style={styles.messageAssistant}><AIAvatar/><TaskFailureReply key={workflowMessage.runId} error={draft.error||''} editing adjustBeforeRetry={Boolean(inputFailureRequest(workflowProject))} onDirectRetry={!draft.error?.includes('未接入')&&inputFailureRequest(workflowProject)?()=>startCourseDraft(workflowProject.id):undefined} onRetry={!draft.error?.includes('未接入')?()=>inputFailureRequest(workflowProject)?restoreFailedEdit(workflowProject.id):startCourseDraft(workflowProject.id):undefined}/></div>;
 
       const completed = Boolean(workflowProject && workflowProject.revision > baseVersion);
       const text = pending

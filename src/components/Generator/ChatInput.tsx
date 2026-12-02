@@ -1205,6 +1205,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             {videoAccessStatus === 'denied' && <span className="vc-format-description"><svg className="vc-courseware-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="15" height="17" rx="3" transform="rotate(-8 2 5)" fill="#CEDBE5" /><rect x="7" y="2" width="15" height="18" rx="3.5" fill="#9AAFC1" /><path d="M11 7h7M11 10h5" stroke="white" strokeWidth="1.4" strokeLinecap="round" /><rect x="11" y="13" width="3" height="3" rx=".8" fill="white" fillOpacity=".95" /><rect x="16" y="13" width="3" height="3" rx=".8" fill="white" fillOpacity=".55" /></svg><span><span className="vc-format-description-label">互动课件：</span>知识点游戏、知识讲解、演示教具、空间展示、课堂气氛...</span></span>}
           </div>
         )}
+          {supportsDiscussion && <div className="nv-mode-bar"><div className="nv-mode-switch" role="group" aria-label="工作模式"><button type="button" disabled={disabled} aria-pressed={!discussing} onClick={()=>useNextVersion.getState().setMode(modeKey,'generate')}><Sparkles size={14}/>生成课件</button><button type="button" disabled={disabled} aria-pressed={discussing} onClick={()=>useNextVersion.getState().setMode(modeKey,'discuss')}>对话模式</button></div><span>{discussing?'先讨论优化方案，确认后再生成':'发送后开始生成或修改课件'}</span></div>}
         <div
           className="agent-chat-input-shell"
           onDragEnter={(e) => {
@@ -1248,7 +1249,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
         >
           {centered && welcomeRobotUrl && <span className="agent-welcome-robot-anchor"><img className="agent-welcome-robot" src={welcomeRobotUrl} alt="" /></span>}
           {centered && (videoAccessStatus === 'loading' || videoAccessStatus === 'error') && <div className="agent-create-skeleton-input" aria-hidden="true"><span className="agent-create-skeleton-line" /><div className="agent-create-skeleton-tools"><span /><span /><i /><b /></div></div>}
-          {supportsDiscussion && <div className="nv-mode-bar"><div className="nv-mode-switch" role="group" aria-label="工作模式"><button type="button" disabled={disabled} aria-pressed={!discussing} onClick={()=>useNextVersion.getState().setMode(modeKey,'generate')}><Sparkles size={14}/>生成课件</button><button type="button" disabled={disabled} aria-pressed={discussing} onClick={()=>useNextVersion.getState().setMode(modeKey,'discuss')}>对话模式</button></div><span>{discussing?'先讨论优化方案，确认后再生成':'发送后开始生成或修改课件'}</span></div>}
           {isDraggingFiles && (
             <div style={styles.dragHint}>松开即可上传图片、PDF、Word 或 MD 材料</div>
           )}

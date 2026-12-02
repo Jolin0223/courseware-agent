@@ -1,3 +1,4 @@
+import { VideoReviewMessage } from '../components/NextVersion/ReviewCard';
 import DiscussionCard from '../components/NextVersion/DiscussionCard';
 import { discuss } from '../components/NextVersion/discuss';
 import { useNextVersion, type DiscussionPlan } from '../components/NextVersion/state';
@@ -2188,7 +2189,7 @@ function AssistantMessage({
     const publishBadgeLabel = isPublishedResult ? '已发布' : undefined;
     
     return (
-      <div style={styles.messageAssistant}>
+      <><div style={styles.messageAssistant}>
         <AIAvatar />
         <div style={styles.assistantContent}>
           <CoursewareCard
@@ -2206,7 +2207,7 @@ function AssistantMessage({
             learningDataReportCapability={learningDataReportCapability}
           />
         </div>
-      </div>
+      </div>{result.videoProjectId && <div style={styles.messageAssistant} className="nv-review-message"><AIAvatar/><div style={styles.assistantContent}><VideoReviewMessage projectId={result.videoProjectId} version={versionNum}/></div></div>}</>
     );
   }
 

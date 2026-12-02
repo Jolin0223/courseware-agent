@@ -90,6 +90,7 @@ export interface TeachingContentSource {
   items?: string[];
   questionItems?: TeachingQuestionItem[];
   wordItems?: TeachingWordItem[];
+  wordBook?: {grade:string;term:string;series:string;book:string};
   pageNumbers?: number[];
   pageItems?: TeachingCloudPageItem[];
   cloudScope?: 'group' | 'school' | 'personal';

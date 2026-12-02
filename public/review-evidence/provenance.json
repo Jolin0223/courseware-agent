@@ -1,0 +1,11 @@
+{
+  "kind": "historical-review-evidence",
+  "sourceThread": "01a1eec3-a497-7bb0-aa29-42b6f94e555b",
+  "files": {
+    "rain-stones.png": "VH-04/scene-audit/03-enter.png",
+    "answer-reveal.png": "截图精修轮/qa-images/06-提前露答案.png",
+    "wukong-arrival.png": "十五节完成轮/QA补图/悟空赴宴纯视频.png",
+    "bubu-summary.png": "十五节完成轮/QA补图/布布总结页.png"
+  },
+  "note": "历史真实截图，非对当前 Demo 实时执行的审查；不代表线上现版本仍有这些问题。"
+}

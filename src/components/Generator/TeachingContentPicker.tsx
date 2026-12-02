@@ -1,3 +1,4 @@
+import WordBookPicker from './WordBookPicker';
 import CloudPagePreview from './CloudPagePreview';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,13 +17,11 @@ import {
   Plus,
   RotateCw,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
 import type {
   TeachingContentSource,
   TeachingQuestionItem,
-  TeachingWordItem,
   UploadedAttachment,
 } from '../../types';
 import './augustDemo.css';
@@ -34,7 +33,6 @@ function CloudFolderIcon({size=18}:{size?:number}) {
 
 type PickerMode = 'question-bank' | 'word-book' | 'cloud-pages' | null;
 type DemoQuestion = TeachingQuestionItem;
-type DemoWord = TeachingWordItem & { unit: string };
 
 interface TeachingContentPickerProps {
   disabled?: boolean;
@@ -47,7 +45,6 @@ interface TeachingContentPickerProps {
 
 const CONTENT_LIMITS = {
   questions: 20,
-  words: 30,
   pages: 10,
 } as const;
 
@@ -80,24 +77,6 @@ const demoQuestions = [...baseQuestions, ...extraQuestions].map(question => ({
   ...question,
   source: '小学同步题库',
 }));
-
-const wordUnits: Record<string, Array<[string, string, string]>> = {
-  'Unit 1': [['play football', '踢足球', '/pleɪ ˈfʊtbɔːl/'], ['fly a kite', '放风筝', '/flaɪ ə kaɪt/'], ['ride a bike', '骑自行车', '/raɪd ə baɪk/'], ['make a model plane', '做飞机模型', '/meɪk ə ˈmɒdl pleɪn/'], ['swim', '游泳', '/swɪm/'], ['make a snowman', '堆雪人', '/meɪk ə ˈsnəʊmæn/'], ["can't", '不能', '/kɑːnt/']],
-  'Unit 2': [['rainy', '下雨的', '/ˈreɪni/'], ['cloudy', '多云的', '/ˈklaʊdi/'], ['snowy', '下雪的', '/ˈsnəʊi/'], ['windy', '有风的', '/ˈwɪndi/'], ['sunny', '晴朗的', '/ˈsʌni/'], ['umbrella', '雨伞', '/ʌmˈbrelə/'], ['weather', '天气', '/ˈweðə(r)/']],
-  'Unit 3': [['school', '学校', '/skuːl/'], ['classroom', '教室', '/ˈklɑːsruːm/'], ['library', '图书馆', '/ˈlaɪbrəri/'], ['teacher', '老师', '/ˈtiːtʃə(r)/'], ['student', '学生', '/ˈstjuːdnt/'], ['desk', '书桌', '/desk/'], ['chair', '椅子', '/tʃeə(r)/']],
-  'Unit 4': [['tiger', '老虎', '/ˈtaɪɡə(r)/'], ['panda', '熊猫', '/ˈpændə/'], ['rabbit', '兔子', '/ˈræbɪt/'], ['monkey', '猴子', '/ˈmʌŋki/'], ['elephant', '大象', '/ˈelɪfənt/'], ['giraffe', '长颈鹿', '/dʒəˈrɑːf/'], ['lion', '狮子', '/ˈlaɪən/']],
-  'Unit 5': [['bread', '面包', '/bred/'], ['milk', '牛奶', '/mɪlk/'], ['rice', '米饭', '/raɪs/'], ['noodles', '面条', '/ˈnuːdlz/'], ['apple', '苹果', '/ˈæpl/'], ['banana', '香蕉', '/bəˈnɑːnə/'], ['orange', '橙子', '/ˈɒrɪndʒ/']],
-  'Unit 6': [['run', '跑', '/rʌn/'], ['jump', '跳', '/dʒʌmp/'], ['dance', '跳舞', '/dɑːns/'], ['sing', '唱歌', '/sɪŋ/'], ['draw', '画画', '/drɔː/'], ['read', '阅读', '/riːd/'], ['write', '写', '/raɪt/']],
-};
-
-const demoWords: DemoWord[] = Object.entries(wordUnits).flatMap(([unit, words]) => words.map(([word, meaning, phonetic], index) => ({
-  id: `${unit.toLowerCase().replace(' ', '-')}-${index + 1}`,
-  word,
-  meaning,
-  phonetic,
-  audioAvailable: true,
-  unit,
-})));
 
 const cloudFiles = [
   { id: 'cloud-file-1', name: '1-Unit 1 Colours–Word Focus【词汇】', owner: '纪世新', date: '2026-01-14', size: '3.1 MB', pages: 6 },
@@ -134,7 +113,6 @@ export default function TeachingContentPicker({
 }: TeachingContentPickerProps) {
   const editingSource = editAttachment?.teachingSource;
   const initialQuestions = editingSource?.type === 'question-bank' ? editingSource.questionItems || [] : [];
-  const initialWords = editingSource?.type === 'word-book' ? editingSource.wordItems || [] : [];
   const initialPages = editingSource?.type === 'cloud-pages' ? editingSource.pageNumbers || [] : [];
   const [largePage, setLargePage] = useState<number|null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -144,9 +122,6 @@ export default function TeachingContentPicker({
   const [questionSubject, setQuestionSubject] = useState<DemoQuestion['subject']>(initialQuestions[0]?.subject || '数学');
   const [questionType, setQuestionType] = useState('全部');
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set(initialQuestions.map(item => item.id)));
-  const [wordSearch, setWordSearch] = useState('');
-  const [selectedUnit, setSelectedUnit] = useState(editingSource?.unit?.split('、')[0] || 'Unit 1');
-  const [selectedWords, setSelectedWords] = useState<Set<string>>(new Set(initialWords.map(item => item.id)));
   const [cloudScope, setCloudScope] = useState<'group' | 'school' | 'personal'>(editingSource?.cloudScope || 'group');
   const [selectedCloudFileId, setSelectedCloudFileId] = useState(editingSource?.cloudFileId || cloudFiles[0].id);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set(initialPages));
@@ -158,8 +133,6 @@ export default function TeachingContentPicker({
   const visibleQuestions = useMemo(() => demoQuestions.filter(question => (
     question.subject === questionSubject && (questionType === '全部' || question.type === questionType)
   )), [questionSubject, questionType]);
-  const visibleWords = useMemo(() => demoWords.filter(word => word.unit === selectedUnit && (!wordSearch.trim() || (word.word+' '+word.meaning).toLowerCase().includes(wordSearch.trim().toLowerCase()))), [selectedUnit, wordSearch]);
-  const selectedWordItems = useMemo(() => demoWords.filter(word => selectedWords.has(word.id)), [selectedWords]);
   const selectedCloudFile = cloudFiles.find(file => file.id === selectedCloudFileId) || cloudFiles[0];
   const visibleCloudPages = Array.from(
     { length: Math.min(12, Math.max(0, selectedCloudFile.pages - cloudPageBatch * 12)) },
@@ -189,7 +162,6 @@ export default function TeachingContentPicker({
 
   const openPicker = (id: typeof menuItems[number]['id']) => {
     setMenuOpen(false);
-    setSelectedWords(new Set()); setWordSearch('');
     setValidationMessage('');
     setSelectedPages(new Set());
     setCloudPageBatch(0);
@@ -243,28 +215,6 @@ export default function TeachingContentPicker({
     });
   };
 
-  const confirmWords = () => {
-    if (selectedWords.size > CONTENT_LIMITS.words) {
-      setValidationMessage(`当前已选${selectedWords.size}个单词，Agent一次最多插入${CONTENT_LIMITS.words}个，请删除后再确定。`);
-      return;
-    }
-    const words = demoWords.filter(word => selectedWords.has(word.id));
-    if (!words.length) return;
-    const units = Array.from(new Set(words.map(word => word.unit)));
-    const unitLabel = units.join('、');
-    saveAttachment({
-      id: editAttachment?.teachingSource?.id || `word-book-${Date.now()}`,
-      type: 'word-book',
-      name: `人教一起二年级下 · ${units.length > 2 ? `${units.length}个单元` : unitLabel}`,
-      sourceLabel: '双语词书',
-      summary: `二年级下册 · ${unitLabel} · 已选 ${words.length} 个单词`,
-      itemCount: words.length,
-      items: words.map(item => item.word),
-      wordItems: words,
-      unit: unitLabel,
-    });
-  };
-
   const confirmCloudPages = () => {
     const pages = Array.from(selectedPages).sort((a, b) => a - b);
     if (pages.length > CONTENT_LIMITS.pages) {
@@ -291,43 +241,30 @@ export default function TeachingContentPicker({
     });
   };
 
-  const selectedCount = mode === 'question-bank' ? selectedQuestions.size : mode === 'word-book' ? selectedWords.size : selectedPages.size;
-  const currentLimit = mode === 'question-bank' ? CONTENT_LIMITS.questions : mode === 'word-book' ? CONTENT_LIMITS.words : CONTENT_LIMITS.pages;
-  const countUnit = mode === 'question-bank' ? '题' : mode === 'word-book' ? '个单词' : '页';
+  const selectedCount = mode === 'question-bank' ? selectedQuestions.size : selectedPages.size;
+  const currentLimit = mode === 'question-bank' ? CONTENT_LIMITS.questions : CONTENT_LIMITS.pages;
+  const countUnit = mode === 'question-bank' ? '题' : '页';
   const countOverLimit = selectedCount > currentLimit;
-  const confirmAction = mode === 'question-bank' ? confirmQuestions : mode === 'word-book' ? confirmWords : confirmCloudPages;
+  const confirmAction = mode === 'question-bank' ? confirmQuestions : confirmCloudPages;
 
-  const pickerFooter = mode ? (
+  const pickerFooter = mode && mode !== 'word-book' ? (
     <footer className={`iteach-picker-footer iteach-picker-footer-${mode}`}>
-      {mode === 'word-book' ? (
-        <div className={`iteach-word-footer-selection ${selectedWordItems.length > 3 ? 'has-overflow' : ''}`} tabIndex={selectedWordItems.length > 3 ? 0 : undefined}>
-          <strong>已选 {selectedWords.size} / 30 个单词</strong>
-          <div className="iteach-word-footer-summary">{selectedWordItems.slice(0, 3).map(word => <span key={word.id}>{word.word}<button aria-label={`删除 ${word.word}`} onClick={() => toggleInSet(setSelectedWords, word.id)}><X size={11} /></button></span>)}{selectedWordItems.length > 3 && <em>+{selectedWordItems.length - 3}</em>}</div>
-          {selectedWordItems.length > 3 && (
-            <section className="iteach-word-selection-popover" aria-label="全部已选单词">
-              <header><span>已选单词 <b>共{selectedWordItems.length}个</b></span><button onClick={() => { setSelectedWords(new Set()); setValidationMessage(''); }}><Trash2 size={13} />清空</button></header>
-              <div>{selectedWordItems.map(word => <span key={word.id}>{word.word}<button aria-label={`删除 ${word.word}`} onClick={() => toggleInSet(setSelectedWords, word.id)}><X size={11} /></button></span>)}</div>
-            </section>
-          )}
-          {(validationMessage || countOverLimit) && <span className="iteach-word-limit-message" role="alert">{validationMessage || `最多选择 ${currentLimit} 个单词，请移除多选的词。`}</span>}
-        </div>
-      ) : null}
-      {mode !== 'word-book' && <div className="iteach-footer-status">
+      <div className="iteach-footer-status">
         <span className={countOverLimit ? 'is-over-limit' : ''}>已选：<b>{selectedCount}</b>{countUnit} / 最多{currentLimit}{countUnit}</span>
         {validationMessage && <span className="iteach-limit-message" role="alert">{validationMessage}</span>}
-      </div>}
+      </div>
       <div className="iteach-footer-actions">
         <button className="iteach-button-secondary" onClick={closePicker}>取消</button>
-        <button className="iteach-button-primary" disabled={!selectedCount || (mode === 'word-book' && countOverLimit)} onClick={confirmAction}>{editAttachment ? '确定添加' : mode === 'cloud-pages' ? '确定导入' : '确定'}</button>
+        <button className="iteach-button-primary" disabled={!selectedCount} onClick={confirmAction}>{editAttachment ? '确定添加' : mode === 'cloud-pages' ? '确定导入' : '确定'}</button>
       </div>
     </footer>
   ) : null;
 
-  const modal = mode ? createPortal(
+  const modal = mode === 'word-book' ? <WordBookPicker initial={editingSource?.type==='word-book'?editingSource:undefined} onCancel={closePicker} onConfirm={saveAttachment}/> : mode ? createPortal(
     <div className="aug-modal-mask iteach-picker-mask" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) closePicker();
     }}>
-      <section className={`aug-modal iteach-picker-modal iteach-${mode}-modal`} role="dialog" aria-modal="true" aria-label={mode === 'question-bank' ? '从学科题库选题' : mode === 'word-book' ? '从双语词书选词' : '从云盘课件选页面'}>
+      <section className={`aug-modal iteach-picker-modal iteach-${mode}-modal`} role="dialog" aria-modal="true" aria-label={mode === 'question-bank' ? '从学科题库选题' : '从云盘课件选页面'}>
         {mode === 'question-bank' && (
           <>
             <header className="iteach-question-header">
@@ -366,36 +303,6 @@ export default function TeachingContentPicker({
                 })}
               </div>
             </main>
-            {pickerFooter}
-          </>
-        )}
-
-        {mode === 'word-book' && (
-          <>
-            <header className="iteach-word-header">
-              <div className="iteach-word-title"><span><BookOpen size={17} /></span><strong>双语词书选词</strong></div>
-              <div className="iteach-word-filters"><span>人教一起 · 二年级下册</span><label><Search size={14} /><input aria-label="搜索单词" placeholder="搜索当前单元的单词" value={wordSearch} onChange={e=>setWordSearch(e.target.value)} /></label></div>
-              <button className="iteach-close-button" onClick={closePicker} aria-label="关闭"><X size={18} /></button>
-            </header>
-            <div className="iteach-word-body">
-              <aside>{Object.keys(wordUnits).map(unit => <button key={unit} className={selectedUnit === unit ? 'is-active' : ''} onClick={() => setSelectedUnit(unit)}>{unit}</button>)}</aside>
-              <main>
-                <button className="iteach-word-select-all" disabled={!visibleWords.length} onClick={() => {
-                  setValidationMessage('');
-                  const currentIds = visibleWords.map(word => word.id);
-                  const allSelected = currentIds.every(id => selectedWords.has(id));
-                  setSelectedWords(previous => {
-                    const next = new Set(previous);
-                    currentIds.forEach(id => allSelected ? next.delete(id) : next.add(id));
-                    return next;
-                  });
-                }}><span className={visibleWords.every(word => selectedWords.has(word.id)) ? 'is-checked' : ''}>{visibleWords.every(word => selectedWords.has(word.id)) && <Check size={13} />}</span>全选</button>
-                <div className="iteach-word-grid">{!visibleWords.length && <p>当前单元没有匹配的单词，试试其他关键词。</p>}{visibleWords.map(word => {
-                  const selected = selectedWords.has(word.id);
-                  return <button key={word.id} className={selected ? 'is-selected' : ''} onClick={() => toggleInSet(setSelectedWords, word.id)}>{word.word}</button>;
-                })}</div>
-              </main>
-            </div>
             {pickerFooter}
           </>
         )}
@@ -444,8 +351,7 @@ export default function TeachingContentPicker({
     <div ref={menuPopupRef} className={`aug-add-menu aug-add-menu-portal ${menuDirection === 'down' ? 'is-down' : ''}`} style={{ left: menuPosition.left, top: menuPosition.top, bottom: menuPosition.bottom }}>
       {menuItems.map(item => {
         const Icon = item.icon;
-        const comingSoon = item.id !== 'cloud-pages';
-        return <button key={item.id} className={`aug-add-menu-item aug-add-menu-item-${item.id}${comingSoon ? ' is-coming-soon' : ''}`} onClick={() => openPicker(item.id)}><span className="aug-add-menu-icon"><Icon size={18} /></span><span className="aug-add-menu-copy"><span className="aug-add-menu-heading"><b>{item.title}</b>{comingSoon && <span className="aug-add-menu-soon">敬请期待</span>}</span><small>{item.description}</small></span><ChevronRight className="aug-add-menu-arrow" size={16} /></button>;
+        return <button key={item.id} className={`aug-add-menu-item aug-add-menu-item-${item.id}`} onClick={() => openPicker(item.id)}><span className="aug-add-menu-icon"><Icon size={18} /></span><span className="aug-add-menu-copy"><span className="aug-add-menu-heading"><b>{item.title}</b></span><small>{item.description}</small></span><ChevronRight className="aug-add-menu-arrow" size={16} /></button>;
       })}
     </div>,
     document.body,

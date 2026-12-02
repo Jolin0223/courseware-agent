@@ -1,8 +1,9 @@
 import { useVideoCoursewareStore, videoProjectForCourseware } from '../../store/videoCoursewareStore';
-import { buildVideoLessonHTML } from '../VideoCourseware/workflow';
+import { buildVideoLessonHTML, finishVideoProject } from '../VideoCourseware/workflow';
+import { VideoModal } from '../VideoCourseware/Shared';
 import VideoResourceEditor from '../VideoCourseware/VideoResourceEditor';
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { Maximize2, X, Edit3, RefreshCw, Send, Download, Square, Globe, Monitor, Tablet, Users, GraduationCap, MessageSquarePlus, CheckCircle2, AlertCircle, Loader2, Copy, Trash2 } from 'lucide-react';
+import { Maximize2, X, Edit3, RefreshCw, Send, Download, Square, Globe, Monitor, Tablet, Users, GraduationCap, MessageSquarePlus, CheckCircle2, AlertCircle, Loader2, Copy, Trash2, Settings2 } from 'lucide-react';
 import { useCoursewareStore } from '../../store/coursewareStore';
 import { useUIStore } from '../../store/uiStore';
 import { useConversationStore } from '../../store/conversationStore';
@@ -267,6 +268,8 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('default');
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [videoResourcesOpen, setVideoResourcesOpen] = useState(false);
+  const [coursewareSettingsVersion, setCoursewareSettingsVersion] = useState<number | null>(null);
+  const [showSceneNavigation, setShowSceneNavigation] = useState(true);
   const videoProject = useVideoCoursewareStore(state => Object.values(state.projects).find(project => project.coursewareId === coursewareId));
   const [annotationModeOpen, setAnnotationModeOpen] = useState(false);
   const [annotations, setAnnotations] = useState<PreviewAnnotation[]>([]);
@@ -310,6 +313,7 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
     setIsEditing(false);
     setEditContent('');
     setFullscreenOpen(false);
+    setCoursewareSettingsVersion(null);
     setAnnotationModeOpen(false);
     setAnnotations([]);
     setDraftAnnotation(null);
@@ -338,6 +342,33 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const isRemovedVersion = !!currentVersion?.isRemoved;
   const isUnpublishedVersion = !!currentVersion && !currentVersion.isCurrentPublished && !currentVersion.isHistoricalPublished && !currentVersion.isRemoved;
   const canUpdateCurrentDraft = hasPublishedTargets && latestVersion && selectedVersion === latestVersion.version && isUnpublishedVersion;
+
+  // The existing teacher-tool adapter belongs to the video lesson runtime.
+  const supportsTeacherTools = videoProject?.workflowVersion === 5 && videoProject.fixtureId === 'wukong';
+  const teacherSettingsBusy = Boolean(videoProject && (videoProject.phase !== 'ready' || videoProject.courseDraft || Object.values(videoProject.sceneRevisions || {}).some(revision => revision.status === 'generating')));
+  const canEditTeacherSettings = supportsTeacherTools && selectedVersion === latestVersion?.version && !isRemovedVersion;
+  const openTeacherSettings = () => {
+    if (!canEditTeacherSettings || teacherSettingsBusy || !videoProject) return;
+    setShowSceneNavigation(videoProject.composition.showSceneNavigation !== false);
+    setCoursewareSettingsVersion(videoProject.revision);
+  };
+  const saveTeacherSettings = () => {
+    if (!videoProject || coursewareSettingsVersion === null) return;
+    const current = useVideoCoursewareStore.getState().projects[videoProject.id];
+    if (!current || current.revision !== coursewareSettingsVersion || selectedVersion !== `v${current.revision}`) {
+      setCoursewareSettingsVersion(null);
+      toast('课件版本已变化，请重新打开课件设置');
+      return;
+    }
+    if (current.phase !== 'ready' || current.courseDraft || Object.values(current.sceneRevisions || {}).some(revision => revision.status === 'generating')) {
+      toast('请先完成当前修改，再保存课件设置');
+      return;
+    }
+    if (showSceneNavigation === (current.composition.showSceneNavigation !== false)) return;
+    finishVideoProject(current.id, { ...current.composition, showSceneNavigation }, `${showSceneNavigation ? '显示' : '隐藏'}教师工具，保存为新版本。`);
+    setCoursewareSettingsVersion(null);
+    toast('课件设置已保存为新版本');
+  };
 
   const srcDoc = currentVersion?.htmlContent || PLACEHOLDER_HTML;
   const currentTitle = currentVersion?.title || courseware?.title || '互动课件';
@@ -1009,6 +1040,22 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
             </button>
             {renderHeaderTooltip('fullscreen', '全屏预览并测试')}
           </div>
+          {canEditTeacherSettings && (
+            <div style={panelStyle.headerIconWrap}>
+              <button
+                type="button"
+                onClick={openTeacherSettings}
+                onMouseEnter={() => setHoveredHeaderButton('courseware-settings')}
+                onMouseLeave={() => setHoveredHeaderButton(prev => prev === 'courseware-settings' ? null : prev)}
+                style={getIconButtonStyle('courseware-settings', teacherSettingsBusy)}
+                disabled={teacherSettingsBusy}
+                aria-label="课件设置"
+              >
+                <Settings2 size={15} />
+              </button>
+              {renderHeaderTooltip('courseware-settings', teacherSettingsBusy ? '请先完成或放弃当前修改' : '课件设置')}
+            </div>
+          )}
           <div style={panelStyle.headerIconWrap}>
             <button
               type="button"
@@ -1056,6 +1103,19 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
       )}
 
       {videoResourcesOpen && videoProject && <VideoResourceEditor projectId={videoProject.id} onClose={() => setVideoResourcesOpen(false)}/>}
+      {coursewareSettingsVersion !== null && videoProject && (
+        <VideoModal title="课件设置" onClose={() => setCoursewareSettingsVersion(null)} className="vc-courseware-settings-modal">
+          <label className="vc-courseware-setting-row">
+            <span><strong>显示教师工具</strong><small>关闭后，课件中不显示教师工具入口。保存为新版本生效，历史版本保持原样。</small></span>
+            <input type="checkbox" role="switch" aria-label="显示教师工具" checked={showSceneNavigation} onChange={event => setShowSceneNavigation(event.target.checked)} />
+            <span className="vc-courseware-setting-switch" aria-hidden="true" />
+          </label>
+          <div className="vc-actions">
+            <button type="button" className="vc-btn" onClick={() => setCoursewareSettingsVersion(null)}>取消</button>
+            <button type="button" className="vc-btn primary" disabled={teacherSettingsBusy || coursewareSettingsVersion !== videoProject.revision || showSceneNavigation === (videoProject.composition.showSceneNavigation !== false)} onClick={saveTeacherSettings}>保存为新版本</button>
+          </div>
+        </VideoModal>
+      )}
 
       {fullscreenOpen && (
         <div style={panelStyle.fullscreenMask}>

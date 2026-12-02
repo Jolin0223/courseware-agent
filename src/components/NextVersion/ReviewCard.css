@@ -1,0 +1,47 @@
+.nv-review-message { margin-top: 20px; }
+.nv-review {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #d6e5ef;
+  border-radius: 14px;
+  color: #293b50;
+  font-size: 14px;
+}
+.nv-review > header, .nv-evidence-mask header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nv-review > header > svg { color: var(--agent-primary, #147cdb); }
+.nv-review h3 { font: inherit; font-size: 16px; font-weight: 650; margin: 0; }
+.nv-review-version, .nv-review-state, .nv-review-select, .nv-scene-number {
+  font-size: 12px;
+  color: #60758a;
+}
+.nv-review-toggle, .nv-issue-detail button, .nv-evidence-mask button {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+}
+.nv-review-toggle { margin-left: auto; color: #60758a; padding: 5px; border-radius: 6px; }
+.nv-review-toggle:hover { background: #f1f6fa; }
+.nv-review-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.nv-review-select { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.nv-review-select label, .nv-issue-heading { display: flex; align-items: baseline; gap: 9px; cursor: pointer; }
+.nv-review input { width: 15px; height: 15px; margin: 0; align-self: baseline; transform: translateY(2px); flex: none; accent-color: var(--agent-primary, #0878f9); }
+.nv-issue { padding: 14px 0; }
+.nv-issue + .nv-issue { border-top: 1px solid #edf2f6; }
+.nv-scene-number { white-space: nowrap; }
+.nv-issue-heading strong { font-weight: 600; line-height: 1.55; }
+.nv-issue-detail { margin: 4px 0 0 24px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.nv-issue-detail p { font-size: 13px; line-height: 1.6; margin: 0; color: #52667a; }
+.nv-issue-detail button { color: #196dc0; font-size: 12px; padding: 2px 0; }
+.nv-review footer { display: flex; justify-content: flex-end; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid #e5edf4; padding-top: 14px; }
+.nv-review footer .vc-text-btn { margin-right: auto; }
+.nv-review button:disabled { opacity: .5; cursor: not-allowed; }
+.nv-checking { display: flex; align-items: center; gap: 6px; color: #63798d; font-size: 13px; }
+.nv-evidence-mask { position: fixed; inset: 0; z-index: 2000; background: #0e2034aa; display: grid; place-items: center; padding: 20px; }
+.nv-evidence-mask section { width: min(100%, 1000px); background: white; border-radius: 12px; padding: 16px; max-height: 90vh; overflow: auto; }
+.nv-evidence-mask header { justify-content: space-between; margin-bottom: 10px; }
+.nv-evidence-mask img { width: 100%; display: block; }

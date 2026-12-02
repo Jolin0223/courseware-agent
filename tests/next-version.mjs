@@ -43,7 +43,7 @@ await page.getByRole('button',{name:'用此方案生成课件',exact:true}).last
 assert.match(await mainInput().inputValue(),/学生只用点击/);assert.equal(await page.getByRole('button',{name:'生成课件',exact:true}).getAttribute('aria-pressed'),'true');
 await send();s=await state();assert.equal(s.id,id);assert.equal(s.projects.length,1);assert.equal(s.projects[0].attachments[0].teachingSource.wordItems[0].word,'book');
 console.log('PASS multi-turn discussion -> editable proposal -> same conversation generation with sources');
-await page.goto(base+'/?demoEntry=next-version');await page.locator('.nv-review').waitFor();await page.getByText('有 2 项建议需要你确认',{exact:true}).waitFor();
+await page.goto(base+'/?demoEntry=next-version');await page.locator('.nv-review').waitFor();await page.getByText('2 项修改建议',{exact:true}).waitFor();
 assert.equal(await page.locator('.nv-review').evaluate(el=>Boolean(el.closest('.vc-result-scenes'))),false);
 assert.equal(await page.locator('.agent-chat-input-toolbar').getByRole('group',{name:'工作模式'}).count(),1);
 await page.locator('.nv-review').scrollIntoViewIfNeeded();await page.screenshot({path:out+'after-review.png'});
@@ -60,12 +60,12 @@ assert.match(await page.getByRole('textbox',{name:'场景5修改意见',exact:tr
 await page.waitForTimeout(2200);await page.screenshot({path:out+'after-scene-fill.png'});
 s=await state();assert.equal(s.projects.find(p=>p.conversationId===s.id).revision,rev);
 console.log('PASS selective review, zero-selection guard, scene merge preserves teacher text');
-await page.goto(base+'/?demoEntry=next-version');await page.getByText('有 2 项建议需要你确认',{exact:true}).last().waitFor();
+await page.goto(base+'/?demoEntry=next-version');await page.getByText('2 项修改建议',{exact:true}).last().waitFor();
 await page.getByRole('button',{name:'确认并发送修改（2）',exact:true}).last().click();
-await page.getByText('本报告已提交；修改后将重新审查新版。',{exact:false}).waitFor();
+await page.getByText('修改已发送',{exact:false}).waitFor();
 s=await state();let project=s.projects.find(p=>p.conversationId===s.id);assert.equal(project.courseDraft.status,'generating');assert.equal(project.revision,1);
 await page.waitForTimeout(10500);s=await state();project=s.projects.find(p=>p.conversationId===s.id);assert.equal(project.revision,2);
-await page.getByText('这是旧版报告，请查看最新版本的审查结果。',{exact:true}).waitFor();
+await page.getByText('历史版本',{exact:true}).waitFor();
 console.log('PASS direct submission, new version and stale-report guard');
 await page.waitForTimeout(2000);await page.setViewportSize({width:1024,height:900});await page.waitForTimeout(500);await page.screenshot({path:out+'after-narrow.png'});
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

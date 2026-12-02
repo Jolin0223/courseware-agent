@@ -9,9 +9,9 @@ computing gzip size...
 dist/index.html                 0.63 kB │ gzip:   0.39 kB
 dist/assets/index.css         241.45 kB │ gzip:  41.82 kB
 dist/assets/html2canvas.js    199.55 kB │ gzip:  46.77 kB
-dist/assets/index.js        1,794.79 kB │ gzip: 525.81 kB
+dist/assets/index.js        1,794.89 kB │ gzip: 525.85 kB
 
-✓ built in 1.54s
+✓ built in 1.34s
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application

@@ -309,7 +309,7 @@ export default function TeachingContentPicker({
               <div>{selectedWordItems.map(word => <span key={word.id}>{word.word}<button aria-label={`删除 ${word.word}`} onClick={() => toggleInSet(setSelectedWords, word.id)}><X size={11} /></button></span>)}</div>
             </section>
           )}
-          {validationMessage && <span className="iteach-word-limit-message" role="alert">{validationMessage}</span>}
+          {(validationMessage || countOverLimit) && <span className="iteach-word-limit-message" role="alert">{validationMessage || `最多选择 ${currentLimit} 个单词，请移除多选的词。`}</span>}
         </div>
       ) : null}
       {mode !== 'word-book' && <div className="iteach-footer-status">
@@ -318,7 +318,7 @@ export default function TeachingContentPicker({
       </div>}
       <div className="iteach-footer-actions">
         <button className="iteach-button-secondary" onClick={closePicker}>取消</button>
-        <button className="iteach-button-primary" disabled={!selectedCount} onClick={confirmAction}>{editAttachment ? '确定添加' : mode === 'cloud-pages' ? '确定导入' : '确定'}</button>
+        <button className="iteach-button-primary" disabled={!selectedCount || (mode === 'word-book' && countOverLimit)} onClick={confirmAction}>{editAttachment ? '确定添加' : mode === 'cloud-pages' ? '确定导入' : '确定'}</button>
       </div>
     </footer>
   ) : null;

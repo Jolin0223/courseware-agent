@@ -7,3 +7,4 @@ PASS selective review, zero-selection guard, scene merge preserves teacher text
 PASS direct submission, new version and stale-report guard
 PASS no runtime errors, narrow viewport
 PASS discussion restored after reload
+PASS wordbook 30-word limit, standalone discussion rename/delete survives reload

@@ -1206,7 +1206,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             ...(centered ? styles.containerCentered : {}),
             border: isDraggingFiles
               ? '2px dashed var(--agent-primary)'
-              : isInputHighlighted ? '2px solid transparent' : '1px solid transparent',
+              : '2px solid transparent',
             background: isDraggingFiles
               ? 'linear-gradient(#FFFFFF, #FFFFFF) padding-box, var(--agent-gradient) border-box'
               : isInputHighlighted
@@ -1222,6 +1222,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           {isDraggingFiles && (
             <div style={styles.dragHint}>松开即可上传图片、PDF、Word 或 MD 材料</div>
           )}
+          <div className="agent-chat-input-content">
           {lockedAttachments.length > 0 && (
             <div style={styles.lockedAttachmentList}>
               {lockedAttachments.map(file => (
@@ -1511,6 +1512,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             </div>
           )}
 
+          </div>
           <div className="agent-chat-input-toolbar" style={styles.toolbar}>
             <div className="aug-chat-tool-group" style={styles.toolGroup}>
               <button

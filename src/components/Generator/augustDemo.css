@@ -1123,3 +1123,21 @@
 
 /* Scene references belong to the same input surface as their instructions. */
 .ci-scene-composer:focus-within { border-color: var(--agent-primary) !important; box-shadow: 0 0 0 2px var(--agent-focus-ring); }
+
+/* Keep submission available when scene edits and attachments grow. */
+.agent-chat-input-area { flex-shrink: 0; }
+.agent-chat-input-wrapper:not(.is-centered) .agent-chat-input-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(70dvh, calc(100dvh - 140px));
+  box-sizing: border-box;
+}
+.agent-chat-input-wrapper:not(.is-centered) .agent-chat-input-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.agent-chat-input-wrapper:not(.is-centered) .agent-chat-input-toolbar {
+  flex-shrink: 0;
+}

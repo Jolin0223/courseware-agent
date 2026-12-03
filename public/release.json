@@ -1,7 +1,7 @@
 {
-  "release": "20261202-failure-clear-retry-labels",
-  "date": "2026-12-02",
-  "description": "生成失败普通回复；修改失败支持直接重试和返回输入框修改；失败按钮统一34px；音频直接重试；云盘封面预览与复选框热区分离",
+  "release": "20261203-composer-overflow",
+  "date": "2026-12-03",
+  "description": "场景与附件内容限高滚动，发送栏始终可见；焦点边框等宽；生成档位菜单按视口自动选择方向并限高",
   "failureDemo": "/failure-demo",
   "demoOnly": true
 }

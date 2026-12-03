@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { generationModeOptions } from '../../data/augustDemoData';
@@ -31,16 +31,24 @@ export default function GenerationModeDropdown({
     const rect = trigger.getBoundingClientRect();
     const width = Math.min(320, window.innerWidth - 24);
     const left = Math.min(Math.max(12, rect.right - width), Math.max(12, window.innerWidth - width - 12));
-    const openUpward = variant === 'adjust' && rect.top > 250;
+    // Choose the side by actual available space, including the input toolbar.
+    const above = Math.max(0, rect.top - 18);
+    const below = Math.max(0, window.innerHeight - rect.bottom - 18);
+    const menuHeight = (popoverRef.current?.scrollHeight ?? 320) + 2;
+    const openUpward = below < menuHeight && above > below;
     setPopoverStyle({
       left,
       width,
+      maxHeight: openUpward ? above : below,
+      overflowY: 'auto',
+      boxSizing: 'border-box',
+      overscrollBehavior: 'contain',
       top: openUpward ? undefined : rect.bottom + 6,
       bottom: openUpward ? window.innerHeight - rect.top + 6 : undefined,
     });
-  }, [variant]);
+  }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;

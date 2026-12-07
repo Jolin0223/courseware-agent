@@ -280,7 +280,7 @@ export default function TeachingContentPreviewModal({
           }}><Plus size={15} />{addLabel}</button>}<button type="button" className="aug-button-primary" onClick={closeModal}>{readOnly ? '关闭' : '完成'}</button></div>
         </footer>
       </section>
-      {largePage&&<CloudPagePreview page={largePage.pageNumber} title={largePage.title||'课件页面'} subtitle={largePage.subtitle} onClose={()=>setLargePage(null)}/>}
+      {largePage&&<CloudPagePreview pages={pageItems} initialPage={largePage.pageNumber} onClose={()=>setLargePage(null)}/>}
       {activeAnalysisVideo?.analysisVideoUrl && <div className="aug-analysis-video-mask" onMouseDown={event => { if (event.target === event.currentTarget) setActiveAnalysisVideo(null); }}>
         <section className="aug-analysis-video-modal" role="dialog" aria-modal="true" aria-labelledby="aug-analysis-video-title">
           <header>

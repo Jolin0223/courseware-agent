@@ -1,7 +1,9 @@
 {
-  "release": "20261202-failure-demo-and-cloud-preview",
-  "date": "2026-12-02",
-  "description": "生成失败普通回复；输入框文字与图片调整后重试；音频直接重试；云盘封面预览与复选框热区分离",
+  "release": "20261208-video-dialogue-review",
+  "date": "2026-12-08",
+  "description": "视频课件开放对话、流式回答、教师确认审查、词书与云盘来源、教师工具开关；保留线上输入区与云盘预览改进",
   "failureDemo": "/failure-demo",
-  "demoOnly": true
+  "demoOnly": true,
+  "discussionDemo": "/?demoEntry=discussion",
+  "reviewDemo": "/?demoEntry=next-version"
 }

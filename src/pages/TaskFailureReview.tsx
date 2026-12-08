@@ -26,7 +26,7 @@ export default function TaskFailureReview(){
    <p style={{color:'#64748b',fontSize:13,marginBottom:28}}>{item.context}</p>
    <div style={{display:'flex',justifyContent:'flex-end',marginBottom:30}}><p data-original-request style={{maxWidth:650,padding:'18px 22px',borderRadius:12,background:'#e9f6ff',lineHeight:1.8}}>{item.request}</p></div>
    <div style={{display:'flex',gap:12,alignItems:'flex-start'}}><span style={{color:'#1677ff',fontWeight:600,paddingTop:22,whiteSpace:'nowrap'}}>AI 助手</span>
-    {pending?<div role="status" style={{padding:22}}>已收到，正在重新处理…</div>:editing?<TaskFailureReply error={item.error} editing/>:<TaskFailureReply key={index} error={item.error} editing={item.editing} adjustBeforeRetry={item.editing&&!item.directRetry} onRetry={item.editing&&!item.directRetry?adjust:()=>setPending(true)}/>}
+    {pending?<div role="status" style={{padding:22}}>已收到，正在重新处理…</div>:editing?<TaskFailureReply error={item.error} editing/>:<TaskFailureReply key={index} error={item.error} editing={item.editing} adjustBeforeRetry={item.editing&&!item.directRetry} onDirectRetry={item.editing&&!item.directRetry?()=>setPending(true):undefined} onRetry={item.editing&&!item.directRetry?adjust:()=>setPending(true)}/>}
    </div>
    {sent&&<p data-submitted-edit style={{margin:'24px 0 0 auto',maxWidth:650,whiteSpace:'pre-wrap',background:'#e9f6ff',padding:20,borderRadius:12}}>{sent}</p>}
   </section>

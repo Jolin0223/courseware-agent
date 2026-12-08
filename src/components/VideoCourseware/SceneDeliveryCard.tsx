@@ -21,7 +21,7 @@ function CourseDraftBar({project}:{project:VideoProject}){
  const busy=draft?.status==='generating';
  if(!draft)return null;
  if(draft.status==='failed'&&draft.startedAt&&draft.messageId)return null;
- if(draft.status==='failed')return <TaskFailureReply error={draft.error||''} editing adjustBeforeRetry={Boolean(inputFailureRequest(project))} onRetry={!draft.error?.includes('未接入')?()=>inputFailureRequest(project)?restoreFailedEdit(project.id):startCourseDraft(project.id):undefined}/>;
+ if(draft.status==='failed')return <TaskFailureReply error={draft.error||''} editing adjustBeforeRetry={Boolean(inputFailureRequest(project))} onDirectRetry={!draft.error?.includes('未接入')&&inputFailureRequest(project)?()=>startCourseDraft(project.id):undefined} onRetry={!draft.error?.includes('未接入')?()=>inputFailureRequest(project)?restoreFailedEdit(project.id):startCourseDraft(project.id):undefined}/>;
  return <section className="vc-course-draft" aria-label="视频互动课件修改草稿">
   <div className="vc-course-draft-heading"><strong>{busy?'修改已提交':`${draft.sceneIds.length} 个场景有待生成修改`}</strong><span>基于第 {draft.baseVersion} 版</span></div>
   <p>{busy?'生成进度见下方对话，当前仍可查看上一版。':'可继续逐场景修改；全部生成后，更新为一个新的视频互动课件版本。'}</p>

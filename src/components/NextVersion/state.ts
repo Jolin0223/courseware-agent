@@ -2,14 +2,35 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { videoProjectStorage } from '../../store/videoProjectStorage';
 import type { UploadedAttachment, Conversation } from '../../types';
+export interface DialogueDraft {
+  text: string;
+  edits?: Record<string,string>;
+}
+export interface DialogueReply {
+  kind: string;
+  topic?: string;
+  choices?: string[];
+  rewrite?: { original: string; revised: string; sceneId?: string };
+  text: string;
+  columns?: string[];
+  rows?: string[][];
+  draft?: DialogueDraft;
+  confirmation?: boolean;
+  cancelled?: boolean;
+}
 export interface DiscussionPlan {
+  id?: string;
+  stream?: { status: 'streaming' | 'complete' | 'stopped' | 'error'; body: string };
+  reply?: DialogueReply;
   discussion: true; conversationId: string; projectId?: string; baseVersion?: number;
   request: string; context: string[]; proposal: string; attachments: UploadedAttachment[];
 }
 export interface ComposerHandoff {
+  source?: 'dialogue' | 'review';
   conversationId: string; projectId?: string; baseVersion?: number;
   text?: string; attachments?: UploadedAttachment[]; edits?: Record<string,string>;
   sceneImages?: Record<string, Array<{id:string; type:'image'; name:string; url:string}>>;
+  keepDiscussion?: boolean;
   send?: boolean; accepted: boolean;
 }
 export const HANDOFF = 'courseware:plan-handoff';

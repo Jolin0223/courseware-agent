@@ -1040,20 +1040,29 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
             </button>
             {renderHeaderTooltip('fullscreen', '全屏预览并测试')}
           </div>
-          {canEditTeacherSettings && (
+          {supportsTeacherTools && (
             <div style={panelStyle.headerIconWrap}>
               <button
                 type="button"
                 onClick={openTeacherSettings}
                 onMouseEnter={() => setHoveredHeaderButton('courseware-settings')}
                 onMouseLeave={() => setHoveredHeaderButton(prev => prev === 'courseware-settings' ? null : prev)}
-                style={getIconButtonStyle('courseware-settings', teacherSettingsBusy)}
-                disabled={teacherSettingsBusy}
+                style={getIconButtonStyle('courseware-settings', !canEditTeacherSettings || teacherSettingsBusy)}
+                disabled={!canEditTeacherSettings || teacherSettingsBusy}
                 aria-label="课件设置"
               >
                 <Settings2 size={15} />
               </button>
-              {renderHeaderTooltip('courseware-settings', teacherSettingsBusy ? '请先完成或放弃当前修改' : '课件设置')}
+              {renderHeaderTooltip(
+                'courseware-settings',
+                isRemovedVersion
+                  ? '已下架资源不可修改设置'
+                  : !canEditTeacherSettings
+                    ? '历史版本仅支持查看，请切换到最新版本修改设置'
+                    : teacherSettingsBusy
+                      ? '请先完成或放弃当前修改'
+                      : '课件设置',
+              )}
             </div>
           )}
           <div style={panelStyle.headerIconWrap}>

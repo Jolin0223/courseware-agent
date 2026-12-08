@@ -1,19 +1,75 @@
-import { MessageCircle, FilePenLine } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { dialogueMarkdown } from './dialogueMarkdown';
+import { useDialogueStream, startDialogueStream } from './dialogueStream';
+import { useState } from 'react';
+import { Copy, Check, Pencil } from 'lucide-react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { DiscussionPlan } from './state';
 import { handoff } from './state';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
+import { useConversationStore } from '../../store/conversationStore';
 import toast from '../../utils/toast';
-import './nextVersion.css';
+import './dialogue.css';
+
+const useActions = create<{sent:Record<string,boolean>;mark:(id:string)=>void}>()(persist(set=>({
+ sent:{}, mark:id=>set(s=>({sent:{...s.sent,[id]:true}})),
+}),{name:'dialogue-confirmations'}));
+
 export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
  const current=useVideoCoursewareStore(s=>plan.projectId?s.projects[plan.projectId]:undefined);
- const stale=Boolean(plan.projectId&&current?.revision!==plan.baseVersion);
- return <section className="nv-discussion">
-  <header><MessageCircle size={18}/><strong>一起完善课件方案</strong><span>对话模式</span></header>
-  <p className="nv-context">{plan.projectId?`基于第 ${plan.baseVersion} 版 · 已关联当前场景方案`:'基于本次需求与已选教学材料'}{plan.attachments.length?` · ${plan.attachments.length} 份材料`:''}</p>
-  <div className="nv-proposal">{plan.proposal}</div>
-  <details><summary>查看本轮方案依据（{plan.context.length} 条）</summary>{plan.context.map((v,i)=><p key={i}>{i+1}. {v}</p>)}</details>
-  <footer><small>演示回复 · 可继续提出想法；讨论不会修改课件</small><button className="vc-btn primary" disabled={stale} onClick={()=>{
-   if(handoff({conversationId:plan.conversationId,projectId:plan.projectId,baseVersion:plan.baseVersion,text:plan.proposal,attachments:plan.attachments}))toast('方案已填入生成模式，可编辑后发送');
-  }}><FilePenLine size={15}/>{stale?'版本已更新，请重新讨论':'用此方案生成课件'}</button></footer>
+ const latest=useConversationStore(s=>s.conversations.find(c=>c.id===plan.conversationId)?.messages.filter(m=>m.type==='video-discussion').at(-1)?.content as DiscussionPlan|undefined);
+ const sent=useActions(s=>Boolean(plan.id && s.sent[plan.id]));
+ const [copied,setCopied]=useState(false);
+ const stale=Boolean(plan.projectId && current?.revision!==plan.baseVersion);
+ const superseded=Boolean(plan.id && latest?.id!==plan.id);
+ const reply=plan.reply || {kind:'legacy',text:plan.proposal};
+ const active=useDialogueStream(s=>s.active[plan.conversationId]===plan.id && Boolean(plan.id));
+ const interrupted=Boolean(plan.stream?.status==='streaming' && !active);
+ const streaming=Boolean(plan.stream?.status==='streaming' && active);
+ const complete=!plan.stream || plan.stream.status==='complete';
+ const text=plan.stream?.body ?? dialogueMarkdown(reply,plan.request);
+ const disabled=stale||superseded||sent||!complete;
+ const transfer=(send:boolean)=>{
+  if(disabled||!reply.draft)return;
+  const accepted=handoff({
+   source:'dialogue',
+   conversationId:plan.conversationId,projectId:plan.projectId,baseVersion:plan.baseVersion,
+   text:reply.draft.edits ? undefined : reply.draft.text,edits:reply.draft.edits,
+   attachments:plan.attachments,send,keepDiscussion:send,
+  });
+  if(accepted){
+   useConversationStore.getState().setWaitingForUserAction(plan.conversationId,false);
+   if(send && plan.id)useActions.getState().mark(plan.id);
+   toast(send?'已提交，开始处理':'已填入输入区，可以继续编辑');
+  }
+ };
+ return <section className="nv-dialogue" data-stream-state={streaming?'streaming':interrupted?'interrupted':plan.stream?.status||'complete'} aria-label="AI 对话回复">
+  {plan.projectId && <div className="nv-dialogue-context">基于第 {plan.baseVersion} 版课件</div>}
+  <div className="nv-dialogue-text" aria-busy={streaming}>
+   <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{img:()=>null, a:({children})=><span>{children}</span>}}>{text}</ReactMarkdown>
+   {streaming && <span className="nv-stream-status" role="status">{text?'正在回答…':'正在思考…'}</span>}
+  </div>
+  {(interrupted || plan.stream?.status==='stopped' || plan.stream?.status==='error') && <div className="nv-stream-status" role="status">
+   {plan.stream?.status==='stopped'?'已停止回答': '回答中断，已保留收到的内容'}
+   {!superseded && !stale && <button onClick={()=>startDialogueStream(plan)}>重新回答</button>}
+  </div>}
+  {complete && reply.confirmation && reply.draft && <div className="nv-execution" aria-label="执行确认">
+   <strong>{plan.projectId?'确认这次修改':'确认生成内容'}</strong>
+   {reply.draft.edits ? <div className="nv-execution-changes">{Object.entries(reply.draft.edits).map(([id,instruction])=><div key={id}>
+    <b>{current?.segments.find(s=>s.id===id)?.title || id}</b><p>{instruction}</p>
+   </div>)}</div> : <p className="nv-execution-changes">{reply.draft.text}</p>}
+   {disabled ? <div className="nv-execution-status">{sent?'已提交':stale?'课件版本已更新，请基于新版重新确认':'后续讨论已更新，请确认最新内容'}</div> :
+    <div className="nv-execution-buttons">
+     <button className="vc-btn" onClick={()=>transfer(false)}><Pencil size={14}/>继续编辑</button>
+     <button className="vc-btn primary" onClick={()=>transfer(true)}>{plan.projectId?'确认修改':'确认生成课件'}</button>
+    </div>}
+  </div>}
+  {!streaming && text && <div className="nv-dialogue-actions">
+   <button aria-label="复制回复" onClick={async()=>{
+    try{await navigator.clipboard.writeText(text);setCopied(true)}catch{toast('复制失败，请选择文本复制')}
+   }}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'已复制':'复制'}</button>
+  </div>}
  </section>;
 }

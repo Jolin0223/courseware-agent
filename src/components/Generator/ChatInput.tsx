@@ -1,3 +1,6 @@
+import { useReviewDrafts } from '../NextVersion/reviewState';
+import { useDialogueStream, interruptDialogue } from '../NextVersion/dialogueStream';
+import DialogueExamples from '../NextVersion/DialogueExamplePicker';
 import { HANDOFF, useNextVersion, type ComposerHandoff } from '../NextVersion/state';
 import '../NextVersion/nextVersion.css';
 import { RESTORE_FAILED_EDIT, type RestoreEditDetail } from '../VideoCourseware/restoreFailedEdit';
@@ -106,7 +109,10 @@ interface TeachingUsageSuggestion {
   text: string;
 }
 
-const getTeachingUsageGuidance = (attachments: UploadedAttachment[]): {
+const getTeachingUsageGuidance = (
+  attachments: UploadedAttachment[],
+  isRevision = false,
+): {
   placeholder: string;
   suggestions: TeachingUsageSuggestion[];
 } | null => {
@@ -117,12 +123,21 @@ const getTeachingUsageGuidance = (attachments: UploadedAttachment[]): {
   const typeCount = Number(hasQuestions) + Number(hasWords) + Number(hasCloudPages);
 
   if (typeCount > 1) {
+    if (isRevision) {
+      return {
+        placeholder: '请说明所选单词与课件页在本次修改中的组合用途，如替换某场景内容或调整版式',
+        suggestions: [
+          { label: '结合页面与单词修改', text: '结合所选课件页面的版式与所选单词，更新对应互动练习环节' },
+          { label: '补充新练习环节', text: '参考所选课件页版式，用所选单词补充一轮听音选词练习' },
+        ],
+      };
+    }
     if (hasQuestions && hasWords && hasCloudPages) {
       return {
         placeholder: '请说明这些内容如何组合，例如：先用课件页讲解单词，再用所选题目做闯关练习',
         suggestions: [
           { label: '讲解后闯关', text: '先用所选课件页讲解单词，再用所选题目做闯关练习' },
-          { label: '沿用课件玩法', text: '参考所选课件页的玩法结构，把这些单词和题目编排成连续关卡' },
+          { label: '沿用课件版式', text: '参考所选课件页的版式结构，把这些单词和题目编排成连续关卡' },
         ],
       };
     }
@@ -140,7 +155,7 @@ const getTeachingUsageGuidance = (attachments: UploadedAttachment[]): {
         placeholder: '请说明课件页面与题目如何配合，例如：先讲解所选页面，再用题目做互动练习',
         suggestions: [
           { label: '讲解后练习', text: '先讲解所选课件页面，再用这些题目做互动练习' },
-          { label: '参考玩法闯关', text: '参考所选课件页的玩法结构，把这些题目做成闯关游戏' },
+          { label: '参考版式闯关', text: '参考所选课件页的版式结构，把这些题目做成闯关游戏' },
         ],
       };
     }
@@ -148,7 +163,7 @@ const getTeachingUsageGuidance = (attachments: UploadedAttachment[]): {
       placeholder: '请说明课件页面与单词如何配合，例如：先讲解所选页面，再做听音选词',
       suggestions: [
         { label: '讲解后练习', text: '先使用所选课件页讲解单词，再做听音选词练习' },
-        { label: '参考玩法拼写', text: '参考所选课件页的玩法结构，用这些单词做拼写闯关' },
+        { label: '参考版式拼写', text: '参考所选课件页的版式结构，用这些单词做拼写闯关' },
       ],
     };
   }
@@ -165,6 +180,16 @@ const getTeachingUsageGuidance = (attachments: UploadedAttachment[]): {
   }
 
   if (hasWords) {
+    if (isRevision) {
+      return {
+        placeholder: '请说明所选单词在本次修改中的用途，如替换练习词汇或新增听音选词环节',
+        suggestions: [
+          { label: '替换练习单词', text: '将当前互动练习中的单词替换为本次所选单词' },
+          { label: '新增听音选词', text: '使用所选单词补充一轮听音选词练习' },
+          { label: '新增拼写闯关', text: '使用所选单词补充拼写闯关练习' },
+        ],
+      };
+    }
     return {
       placeholder: '请说明所选单词用途，如用这些单词做听音选词和拼写闯关',
       suggestions: [
@@ -177,12 +202,22 @@ const getTeachingUsageGuidance = (attachments: UploadedAttachment[]): {
   }
 
   if (hasCloudPages) {
+    if (isRevision) {
+      return {
+        placeholder: '请说明所选课件页在本次修改中的用途，如替换某场景教学内容、参考画面风格或参考版式结构',
+        suggestions: [
+          { label: '使用教学内容', text: '结合所选课件页面的教学内容修改对应环节' },
+          { label: '参考画面风格', text: '参考所选课件页面的画面风格调整视觉表现' },
+          { label: '参考版式结构', text: '参考所选课件页面的版式结构优化页面布局' },
+        ],
+      };
+    }
     return {
-      placeholder: '请说明所选课件页用途，如提取教学内容、参考画面风格或参考玩法结构',
+      placeholder: '请说明所选课件页用途，如提取教学内容、参考画面风格或参考版式结构',
       suggestions: [
         { label: '使用教学内容', text: '使用所选页面的教学内容生成互动练习' },
         { label: '参考画面风格', text: '参考所选页面的画面风格生成新课件' },
-        { label: '参考玩法结构', text: '参考所选页面的玩法结构生成新课件' },
+        { label: '参考版式结构', text: '参考所选页面的版式结构生成新课件' },
       ],
     };
   }
@@ -524,21 +559,39 @@ const ChatInput: React.FC<ChatInputProps> = ({
     ? appliedInspirationDraft.prompt
     : '';
   const currentConversationId = useConversationStore(s => s.activeConversationId);
+  const dialogueStreaming = useDialogueStream(s=>Boolean(currentConversationId && s.active[currentConversationId]));
   const currentVideo = useVideoCoursewareStore(s => centered ? undefined : Object.values(s.projects).find(p => p.conversationId === currentConversationId));
   const modeKey = currentConversationId || 'new';
   const interactionMode = useNextVersion(s => s.modes[modeKey] || 'generate');
   const isDiscussionChat = useNextVersion(s => Boolean(currentConversationId && s.videoChats[currentConversationId]));
   const supportsDiscussion = videoAccess && (centered ? effectiveFormat === 'video' : Boolean(currentVideo || isDiscussionChat));
   const discussing = supportsDiscussion && interactionMode === 'discuss';
+  useEffect(()=>{
+    if(!currentConversationId || centered)return;
+    const sceneIds=Object.keys(sceneEdits).filter(id=>sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
+    const hasRevisionDraft=Boolean((!discussing && text.trim())||attachedFiles.length||teachingAttachments.length||sceneIds.length||annotationBatch?.annotations.length);
+    useReviewDrafts.setState(s=>({drafts:{...s.drafts,[currentConversationId]:{hasContent:hasRevisionDraft,sceneIds}}}));
+    return ()=>useReviewDrafts.setState(s=>{const drafts={...s.drafts};delete drafts[currentConversationId];return {drafts};});
+  },[currentConversationId,centered,discussing,text,sceneEdits,sceneEditImages,attachedFiles,teachingAttachments,annotationBatch]);
   useEffect(() => {
     function receive(event: Event) {
       const d = (event as CustomEvent<ComposerHandoff>).detail;
       if (d.conversationId !== currentConversationId || disabled) return;
       if (d.projectId && (currentVideo?.id !== d.projectId || currentVideo.revision !== d.baseVersion)) { toast('课件版本已更新，请基于新版重新确认'); return; }
-      if (d.send && (text.trim() || attachedFiles.length || teachingAttachments.length || Object.keys(sceneEdits).length || annotationBatch?.annotations.length)) { toast('输入框还有草稿，请先发送，或选择填入场景修改合并编辑'); return; }
-      useNextVersion.getState().setMode(modeKey, 'generate');
-      if (d.send && currentVideo) {
-        const attachments: UploadedAttachment[] = [];
+      const nonEmptyScenes = Object.keys(sceneEdits).some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
+      const hasInputDraft = Boolean((!discussing && text.trim()) || attachedFiles.length || teachingAttachments.length || nonEmptyScenes || annotationBatch?.annotations.length);
+      if (d.send && hasInputDraft) {
+        if (!currentVideo) toast('输入框还有未发送内容，请先处理，或点击「继续编辑」合并后再发送');
+        else if (d.source === 'dialogue') toast('输入框还有未发送修改草稿，请先处理，或点击「继续编辑」合并后再发送');
+        else toast('输入框还有草稿，请先发送，或选择填入场景修改合并编辑');
+        return;
+      }
+      if(!d.keepDiscussion)useNextVersion.getState().setMode(modeKey, 'generate');
+      if (d.send && !currentVideo) {
+        if (!d.text?.trim()) return;
+        onSend(d.text, d.attachments || [], {...generationPreferences,contentFormat:'video',interactionMode:'generate'});
+      } else if (d.send && currentVideo) {
+        const attachments: UploadedAttachment[] = [...(d.attachments || [])];
         const entries = currentVideo.segments.flatMap((scene, index) => {
           const instruction = d.edits?.[scene.id];
           if (!instruction) return [];
@@ -548,8 +601,16 @@ const ChatInput: React.FC<ChatInputProps> = ({
           attachments.push(...images);
           return [{sceneId:scene.id, sceneNumber:index+1, sceneTitle:scene.title, instruction, attachmentIds:images.map(image => image.id)}];
         });
-        onSend('请按以下审查建议修改，未列出的场景保持不变：\n'+entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`).join('\n'), attachments, {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries,sceneEditCount:entries.length,sceneEditIds:entries.map(e=>e.sceneId),sceneEditRequests:d.edits});
+        const summaryPrefix = d.source === 'dialogue'
+          ? '请按以下确认内容修改，未列出的场景保持不变：\n'
+          : '请按以下审查建议修改，未列出的场景保持不变：\n';
+        onSend(summaryPrefix+entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`).join('\n'), attachments, {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries,sceneEditCount:entries.length,sceneEditIds:entries.map(e=>e.sceneId),sceneEditRequests:d.edits});
       } else {
+        if (discussing && text.trim() && d.edits && !d.text) {
+          // Clear unsubmitted chat question when switching to scene modification mode to avoid sending a question as a whole-course edit.
+          setText('');
+          onTextChange?.('');
+        }
         if (d.text) { const next = text.includes(d.text) ? text : [text,d.text].filter(Boolean).join('\n\n'); setText(next); onTextChange?.(next); }
         if (d.sceneImages) {
           const merged = {...sceneEditImages};
@@ -570,10 +631,11 @@ const ChatInput: React.FC<ChatInputProps> = ({
         }
         requestAnimationFrame(()=>{textareaRef.current?.scrollIntoView({behavior:'smooth',block:'center'});textareaRef.current?.focus();});
       }
+      if(d.keepDiscussion)useNextVersion.getState().setMode(modeKey, 'discuss');
       d.accepted = true;
     }
     window.addEventListener(HANDOFF,receive); return ()=>window.removeEventListener(HANDOFF,receive);
-  },[currentConversationId,currentVideo,disabled,text,attachedFiles,teachingAttachments,sceneEdits,sceneEditImages,annotationBatch,modeKey,onSend,onTextChange]);
+  },[currentConversationId,currentVideo,disabled,discussing,text,attachedFiles,teachingAttachments,sceneEdits,sceneEditImages,annotationBatch,modeKey,generationPreferences,onSend,onTextChange]);
   useEffect(() => {
     function restore(event:Event) {
       const detail=(event as CustomEvent<RestoreEditDetail>).detail;
@@ -601,7 +663,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const selectedSceneIds = currentVideo?.segments.filter(scene => Object.hasOwn(sceneEdits, scene.id)).map(scene => scene.id) || [];
   const hasSceneEditContent = selectedSceneIds.some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
   const submittedSceneIds = (discussing ? [] : selectedSceneIds).filter(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
-  const canSend = (text.trim().length > 0 || attachedFiles.some(f => !f.loading) || teachingAttachments.length > 0 || lockedAttachments.length > 0 || (!discussing && Boolean(annotationBatch?.annotations.length)) || (!discussing && hasSceneEditContent)) && !disabled && !awaitingVideoAccess && !selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading));
+  const canSend = (text.trim().length > 0 || attachedFiles.some(f => !f.loading) || teachingAttachments.length > 0 || lockedAttachments.length > 0 || (!discussing && Boolean(annotationBatch?.annotations.length)) || (!discussing && hasSceneEditContent)) && !disabled && !dialogueStreaming && !awaitingVideoAccess && !selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading));
   const homepagePromptChips = effectiveFormat === 'video'
     ? VIDEO_HOMEPAGE_PROMPT_GROUPS[homepagePromptGroupIndex % VIDEO_HOMEPAGE_PROMPT_GROUPS.length]
     : HOMEPAGE_PROMPT_GROUPS[homepagePromptGroupIndex % HOMEPAGE_PROMPT_GROUPS.length].map(prompt => ({ label: prompt, prompt }));
@@ -612,11 +674,12 @@ const ChatInput: React.FC<ChatInputProps> = ({
     && teachingAttachments.length === 0
     && !appliedInspirationDraft
   );
-  const teachingUsageGuidance = getTeachingUsageGuidance(teachingAttachments);
+  const teachingUsageGuidance = getTeachingUsageGuidance(teachingAttachments, !centered);
   const previewTeachingAttachment = teachingAttachments.find(item => item.id === previewTeachingAttachmentId) || null;
+  const hasMaterialContext = Boolean(teachingUsageGuidance || imageFiles.length > 0 || documentFiles.length > 0);
 
   const materialUsagePlaceholder = (() => {
-    if (discussing) return currentVideo ? '先聊聊当前课件：哪些地方想优化？可以讨论教学、玩法、画面或节奏。' : '先聊聊你的课件想法，也可以添加教学材料，一起确定方案。';
+    if (discussing) return '聊聊课件想法，或询问当前课件的内容';
     if (teachingUsageGuidance) return teachingUsageGuidance.placeholder;
     if (imageFiles.length > 0 && documentFiles.length > 0) {
       return '请分别说明图片和文档的用途，例如：图片作为角色素材，文档用于提取题目内容';
@@ -682,7 +745,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   }, [injectedText, injectedTextVersion, onTextChange, resizeTextarea]);
 
   const handleSend = useCallback(() => {
-    if (awaitingVideoAccess) return;
+    if (awaitingVideoAccess || useDialogueStream.getState().active[useConversationStore.getState().activeConversationId || '']) return;
     if (selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading))) return;
     const trimmed = text.trim();
     const readyFiles = attachedFiles.filter(f => !f.loading);
@@ -718,33 +781,48 @@ const ChatInput: React.FC<ChatInputProps> = ({
         return `${index + 1}. 场景「${scene.title}」：${sceneEdits[scene.id]?.trim() || '请结合参考图片调整本场'}${refs ? `（参考图片：${refs}）` : ''}`;
       }) || [];
     const sceneEditPrompt = sceneEditLines.length
-      ? [trimmed || readyFiles.length ? '以下为按场景填写的修改意见；下方直接描述的修改及附件，请按其明确指向的场景或整体范围处理：' : '请按以下清单分别修改场景，未列出的场景保持不变：', ...sceneEditLines].join('\n')
+      ? [trimmed || readyFiles.length || teachingAttachments.length ? '以下为按场景填写的修改意见；下方直接描述的修改及所附教学内容/附件，请按其明确指向的场景或整体范围处理：' : '请按以下清单分别修改场景，未列出的场景保持不变：', ...sceneEditLines].join('\n')
       : '';
+    const teachingContextLines = currentVideo && !discussing && teachingAttachments.length
+      ? teachingAttachments.map(item => {
+          const src = item.teachingSource;
+          if (!src) return '';
+          if (src.type === 'cloud-pages') return `参考云盘课件「${src.name}」（${src.summary}）`;
+          if (src.type === 'word-book') return `参考双语词书「${src.name}」（${src.items?.join('、') || src.summary}）`;
+          return `参考教学内容「${src.name}」`;
+        }).filter(Boolean)
+      : [];
+    if (!discussing && !centered && currentVideo && teachingAttachments.length > 0 && !trimmed && !sceneEditLines.length && !annotationPrompt) {
+      toast('请说明所选教学内容在本次修改中的用途或目标场景');
+      textareaRef.current?.focus();
+      return;
+    }
     const requestText = [
       annotationPrompt,
       sceneEditPrompt,
       trimmed ? (annotationPrompt || sceneEditPrompt ? `直接描述的修改要求：${trimmed}` : trimmed) : '',
+      teachingContextLines.length ? `本次修改关联教学内容：${teachingContextLines.join('；')}` : '',
     ].filter(Boolean).join('\n\n');
     if ((!requestText && readyAttachments.length === 0) || disabled) return;
     onSend(
       requestText,
       readyAttachments,
       (currentVideo || isDiscussionChat || (centered && effectiveFormat === 'video')) ? { interactionMode: discussing ? 'discuss' : 'generate', generationModeId: generationPreferences.generationModeId, visualStyleMode: 'smart', voiceMode: 'smart', contentFormat: 'video' } : { ...generationPreferences, contentFormat: centered ? effectiveFormat : 'h5' },
-      annotationPrompt || sceneEditLines.length
+      annotationPrompt || sceneEditLines.length || teachingContextLines.length
         ? {
             displayText: trimmed || undefined,
-            sceneEdits: (currentVideo?.segments || []).flatMap((scene, index) => submittedSceneIds.includes(scene.id) ? [{
+            sceneEdits: sceneEditLines.length ? (currentVideo?.segments || []).flatMap((scene, index) => submittedSceneIds.includes(scene.id) ? [{
               sceneId: scene.id,
               sceneNumber: index + 1,
               sceneTitle: scene.title,
               instruction: sceneEdits[scene.id]?.trim() || '请结合参考图片调整本场',
               attachmentIds: (sceneEditImages[scene.id] || []).filter(file => file.url && !file.loading).map(file => `scene-reference-${scene.id}-${file.id}`),
-            }] : []),
+            }] : []) : undefined,
             annotationCount: annotationBatch?.annotations.length || undefined,
             sceneEditCount: sceneEditLines.length || undefined,
-            sceneEditIds: submittedSceneIds,
-            sceneEditRequests: Object.fromEntries(submittedSceneIds.map(id => [id, sceneEdits[id]?.trim() || ''])),
-            sceneEditReferences: Object.fromEntries(submittedSceneIds.map(id => [id, (sceneEditImages[id] || []).map(file => file.name)])),
+            sceneEditIds: sceneEditLines.length ? submittedSceneIds : undefined,
+            sceneEditRequests: sceneEditLines.length ? Object.fromEntries(submittedSceneIds.map(id => [id, sceneEdits[id]?.trim() || ''])) : undefined,
+            sceneEditReferences: sceneEditLines.length ? Object.fromEntries(submittedSceneIds.map(id => [id, (sceneEditImages[id] || []).map(file => file.name)])) : undefined,
           }
         : undefined,
     );
@@ -1521,7 +1599,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           )}
 
           {!appliedInspirationDraft && (
-            <div className={'agent-chat-input-textarea-wrap'+(!centered && currentVideo && scenePickerOpen ? ' ci-freeform-after-scenes' : '')} style={styles.textareaWrap}>
+            <div className={'agent-chat-input-textarea-wrap'+(!centered && currentVideo && scenePickerOpen && !discussing ? ' ci-freeform-after-scenes' : '')} style={styles.textareaWrap}>
               {!centered && currentVideo && attachmentPreview}
               {shouldShowHomepageExamples && (
                 <div style={styles.rotatingPlaceholder} aria-hidden="true">
@@ -1550,7 +1628,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}
                 aria-label={discussing ? '对话内容' : !centered && currentVideo ? '直接描述修改' : undefined}
-                placeholder={!discussing && !centered && currentVideo ? '补充修改意见。例如：所有场景画面更明亮一点' : materialUsagePlaceholder}
+                placeholder={!discussing && !centered && currentVideo && !hasMaterialContext ? '补充修改意见。例如：所有场景画面更明亮一点' : materialUsagePlaceholder}
                 disabled={disabled}
                 rows={3}
                 style={{
@@ -1583,6 +1661,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               >
                 <Paperclip size={19} />
               </button>
+
               <TeachingContentPicker
                 key={editingTeachingAttachment?.id || 'new-teaching-content'}
                 disabled={disabled}
@@ -1603,7 +1682,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 }}
               />
 
-              {!supportsDiscussion && <><span className="aug-toolbar-divider" />
+              {!(centered ? format === 'video' && videoAccessStatus !== 'denied' : Boolean(currentVideo || isDiscussionChat)) && <><span className="aug-toolbar-divider" />
               <GenerationPreferencePicker
                 voiceLabel={(centered ? effectiveFormat === 'video' : Boolean(currentVideo)) ? '旁白音色' : '课件音色'}
                 value={currentVideo?.preferences || generationPreferences}
@@ -1622,7 +1701,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                   className="ci-icon-btn"
                   style={styles.iconBtn}
                   onClick={() => setLinkModalOpen(true)}
-                  title="关联课件"
+                  aria-label="关联课件"
                 >
                   <Link size={20} />
                 </button>
@@ -1630,7 +1709,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             </div>
 
             <div className="agent-send-controls">
-              {!isGenerating && (
+              {!isGenerating && !dialogueStreaming && (
                 <GenerationModeDropdown
                   variant="input"
                   workMode={supportsDiscussion ? interactionMode : undefined}
@@ -1650,7 +1729,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                   }}
                 />
               )}
-              {isGenerating ? (
+              {isGenerating || dialogueStreaming ? (
               <div style={{ position: 'relative' }}
                 onMouseEnter={() => setStopTooltip(true)}
                 onMouseLeave={() => setStopTooltip(false)}
@@ -1677,9 +1756,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
                     background: 'var(--agent-hero-gradient)',
                     cursor: 'pointer',
                   }}
-                  onClick={onStop}
-                  title="停止输出"
-                  aria-label="停止输出"
+                  onClick={dialogueStreaming ? ()=>interruptDialogue(currentConversationId!) : onStop}
+                  aria-label={dialogueStreaming ? "停止回答" : "停止输出"}
                 >
                   <Square size={14} color="#FFFFFF" fill="#FFFFFF" />
                 </button>
@@ -1705,7 +1783,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
           </div>
         </div>
 
-        {shouldShowHomepagePromptChips && (
+        {discussing && <DialogueExamples key={`${currentConversationId || 'new'}-${Boolean(currentVideo)}`} hasProject={Boolean(currentVideo)} disabled={Boolean(disabled || dialogueStreaming)} onSelect={value=>{setText(value);onTextChange?.(value);textareaRef.current?.focus();}} />}
+        {shouldShowHomepagePromptChips && !discussing && (
           <div className="agent-home-prompt-row" style={styles.homepagePromptRow}>
             <span className="agent-home-prompt-label" style={styles.homepagePromptLabel}>试试这些</span>
             <div className="agent-home-prompt-chips" style={styles.homepagePromptChips}>

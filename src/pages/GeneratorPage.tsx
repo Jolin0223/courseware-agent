@@ -1310,7 +1310,7 @@ function UserMessage({
       : null,
   ].filter((item): item is string => Boolean(item));
   const hasStructuredEditSummary = Boolean(message.annotationCount || message.sceneEditCount);
-  const visibleText = message.sceneSubmission ? '' : sceneEdits.length ? message.displayText?.trim() || '' : hasStructuredEditSummary ? message.displayText?.trim() || message.text : message.text;
+  const visibleText = message.sceneSubmission ? '' : sceneEdits.length ? message.displayText?.trim() || '' : hasStructuredEditSummary ? message.displayText?.trim() || message.text : message.displayText?.trim() || message.text;
   const appliedPlaywayMessage = visibleText ? parseAppliedPlaywayMessage(visibleText) : null;
   const isLongText = Boolean(
     visibleText
@@ -2698,6 +2698,19 @@ export default function GeneratorPage() {
       });
     }
   }, [activeConversation?.messages.length, phase, activeConversationId]);
+
+  useEffect(() => {
+    const viewport=chatAreaRef.current;
+    const replies=viewport?.querySelectorAll('.nv-dialogue');
+    const reply=replies?.item(replies.length-1);
+    if(!viewport || !reply)return;
+    let follow=viewport.scrollHeight-viewport.scrollTop-viewport.clientHeight<100;
+    const onScroll=()=>{follow=viewport.scrollHeight-viewport.scrollTop-viewport.clientHeight<100;};
+    viewport.addEventListener('scroll',onScroll,{passive:true});
+    const observer=new ResizeObserver(()=>{if(follow)viewport.scrollTop=viewport.scrollHeight;});
+    observer.observe(reply);
+    return ()=>{observer.disconnect();viewport.removeEventListener('scroll',onScroll);};
+  }, [activeConversationId, activeConversation?.messages.length]);
 
   useEffect(() => {
     if (!activeConversationId) return;

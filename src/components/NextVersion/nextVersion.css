@@ -9,6 +9,11 @@
 .nv-work-menu button:is(:hover,:focus-visible) { background: #f2f6fa; }
 .nv-work-menu button[aria-checked=true] { color: #126cbe; background: #edf6ff; }
 .nv-work-menu button svg.lucide-check { margin-left: auto; }
-.nv-work-tiers { margin-top: 5px; padding-top: 5px; border-top: 1px solid #e6ecf3; }
-.nv-work-tiers button { padding-left: 35px; }
-.nv-work-tiers b { font-weight: 500; }
+
+
+.nv-work-menu { overflow: visible; }
+.nv-work-generate { position: relative; }
+.nv-cascade-arrow { margin-left: auto; }
+.nv-work-submenu { position: fixed; z-index: 26001; padding: 5px; background: white; border: 1px solid #dbe4ee; border-radius: 10px; box-shadow: 0 8px 32px #233b551f; }
+.nv-work-submenu::before { content: ""; position: absolute; inset: 0 -6px; z-index: -1; }
+.nv-work-discuss { padding-top: 4px; margin-top: 4px; border-top: 1px solid #e8edf2; }

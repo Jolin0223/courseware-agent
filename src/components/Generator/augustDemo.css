@@ -1123,3 +1123,4 @@
 
 /* Scene references belong to the same input surface as their instructions. */
 .ci-scene-composer:focus-within { border-color: var(--agent-primary) !important; box-shadow: 0 0 0 2px var(--agent-focus-ring); }
+

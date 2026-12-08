@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Presentation, MessagesSquare, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Presentation, MessagesSquare, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { generationModeOptions } from '../../data/augustDemoData';
 import './augustDemo.css';
 
@@ -22,6 +22,20 @@ export default function GenerationModeDropdown({
   onWorkModeChange,
 }: GenerationModeDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [tiersOpen, setTiersOpen] = useState(false);
+  const [tierStyle, setTierStyle] = useState<CSSProperties>({});
+  const generationRef = useRef<HTMLButtonElement>(null);
+  const tierRef = useRef<HTMLDivElement>(null);
+  const openTiers = () => {
+    const rect = generationRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuRect = popoverRef.current!.getBoundingClientRect();
+    const width = Math.min(164, window.innerWidth - 24);
+    const left = menuRect.right + width + 6 <= window.innerWidth - 12
+      ? menuRect.right + 4 : Math.max(12, menuRect.left - width - 4);
+    setTierStyle({left, top:Math.max(12, Math.min(rect.top - 5, window.innerHeight - 144)), width});
+    setTiersOpen(true);
+  };
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [popoverStyle, setPopoverStyle] = useState<CSSProperties>({});
@@ -31,7 +45,7 @@ export default function GenerationModeDropdown({
 
   const discussing = workMode === 'discuss';
   const workLabel = discussing ? '对话模式' : '生成课件';
-  const close = () => { setOpen(false); triggerRef.current?.focus(); };
+  const close = () => { setTiersOpen(false); setOpen(false); triggerRef.current?.focus(); };
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -58,15 +72,19 @@ export default function GenerationModeDropdown({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
+      if (event.key === 'ArrowLeft' && tierRef.current?.contains(document.activeElement)) {
+        event.preventDefault(); setTiersOpen(false); generationRef.current?.focus();
+      }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const buttons = Array.from(popoverRef.current?.querySelectorAll<HTMLButtonElement>('button') || []);
+        const menu = document.activeElement?.closest('[role="menu"]') || popoverRef.current;
+        const buttons = Array.from(menu?.querySelectorAll<HTMLButtonElement>('button') || []).filter(button => button.closest('[role="menu"]') === menu);
         if (!buttons.length) return;
         event.preventDefault();
         const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
         buttons[(index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
       }
     };
-    const handlePositionChange = () => updatePosition();
+    const handlePositionChange = () => { setTiersOpen(false); updatePosition(); };
     updatePosition();
     popoverRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus({preventScroll:true});
     window.addEventListener('pointerdown', handlePointerDown);
@@ -89,6 +107,7 @@ export default function GenerationModeDropdown({
         className={variant === 'input' ? 'aug-input-mode-trigger' : 'aug-adjust-mode-trigger'}
         disabled={disabled}
         onClick={() => {
+          setTiersOpen(false);
           if (!open) updatePosition();
           setOpen(current => !current);
         }}
@@ -118,17 +137,39 @@ export default function GenerationModeDropdown({
               <em>{selectedMode.name}</em>
             </div>
           )}
-          {workMode && <div role="group" aria-label="工作模式">
-            {(['generate', 'discuss'] as const).map(mode => (
-              <button key={mode} role="menuitemradio" aria-checked={mode === workMode}
-                onClick={() => { onWorkModeChange?.(mode); close(); }}>
-                {mode === 'generate' ? <Presentation size={16}/> : <MessagesSquare size={16}/>}
-                {mode === 'generate' ? '生成课件' : '对话模式'}
-                {workMode === mode && <Check size={14}/>}
+          {workMode && <>
+            <div className="nv-work-generate">
+              <button ref={generationRef} type="button" role="menuitem" aria-haspopup="menu" aria-expanded={tiersOpen}
+                onMouseEnter={openTiers} onClick={openTiers}
+                onKeyDown={event => {
+                  if (event.key === 'ArrowRight') {
+                    event.preventDefault(); openTiers();
+                    requestAnimationFrame(() => tierRef.current?.querySelector<HTMLButtonElement>('button')?.focus());
+                  }
+                }}>
+                <Presentation size={16}/>生成课件
+                <ChevronRight size={14} className="nv-cascade-arrow"/>
               </button>
-            ))}
-          </div>}
-          {!discussing && <div className={workMode ? 'nv-work-tiers' : 'aug-tier-list'} role="group" aria-label="生成档位">
+              {tiersOpen && <div ref={tierRef} className="nv-work-submenu" role="menu" aria-label="生成档位" style={tierStyle}>
+                {generationModeOptions.map(mode => (
+                  <button key={mode.id} type="button" role="menuitemradio"
+                    aria-label={mode.name} aria-checked={!discussing && mode.id === selectedMode.id}
+                    onClick={() => { onWorkModeChange?.('generate'); onChange(mode.id); close(); }}>
+                    {mode.name}
+                    {!discussing && mode.id === selectedMode.id && <Check size={14}/>}
+                  </button>
+                ))}
+              </div>}
+            </div>
+            <div className="nv-work-discuss" onMouseEnter={() => setTiersOpen(false)}>
+              <button type="button" role="menuitemradio" aria-checked={discussing}
+                onClick={() => { onWorkModeChange?.('discuss'); close(); }}>
+                <MessagesSquare size={16}/>对话模式
+                {discussing && <Check size={14}/>}
+              </button>
+            </div>
+          </>}
+          {!workMode && <div className="aug-tier-list" role="group" aria-label="生成档位">
           {generationModeOptions.map(mode => {
             const selected = mode.id === selectedMode.id;
             return (

@@ -168,14 +168,27 @@ export default function TeachingContentPreviewModal({
     });
   };
 
-  const toggleWordAudio = (wordId: string) => {
+  const toggleWordAudio = (wordId: string, wordText?: string) => {
     if (playingWordId === wordId) {
       setPlayingWordId(null);
       window.speechSynthesis?.cancel();
       return;
     }
+    window.speechSynthesis?.cancel();
     setPlayingWordId(wordId);
-    window.setTimeout(() => setPlayingWordId(current => current === wordId ? null : current), 1200);
+    if (wordText && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const utterance = new SpeechSynthesisUtterance(wordText.replace(/\//g, ' or '));
+        utterance.lang = 'en-GB';
+        utterance.rate = 0.92;
+        utterance.onend = () => setPlayingWordId(current => current === wordId ? null : current);
+        utterance.onerror = () => setPlayingWordId(current => current === wordId ? null : current);
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        // Fallback timer handles environments without speechSynthesis audio output.
+      }
+    }
+    window.setTimeout(() => setPlayingWordId(current => current === wordId ? null : current), 1600);
   };
 
   return createPortal(
@@ -249,7 +262,7 @@ export default function TeachingContentPreviewModal({
               </button>}
               <div><h3>{word.word}</h3><span>{word.phonetic || '暂无音标'}</span><p>{word.meaning || '暂无释义'}</p></div>
               <div className="aug-preview-word-actions">
-                {word.audioAvailable && <button type="button" onClick={() => toggleWordAudio(word.id)} aria-label={`${playingWordId === word.id ? '停止' : '试听'}${word.word}`}>{playingWordId === word.id ? <Pause size={14} /> : <Play size={14} fill="currentColor" />}</button>}
+                {word.audioAvailable && <button type="button" onClick={() => toggleWordAudio(word.id, word.word)} aria-label={`${playingWordId === word.id ? '停止' : '试听'}${word.word}`}>{playingWordId === word.id ? <Pause size={14} /> : <Play size={14} fill="currentColor" />}</button>}
               </div>
             </article>
             );
@@ -260,7 +273,7 @@ export default function TeachingContentPreviewModal({
               const selected = selectedItemIds.has(page.pageNumber);
               return (
                 <article key={page.pageNumber} className={`aug-preview-page-card ${selected ? 'is-selected' : ''}`}>
-                  <button type="button" className="cloud-page-cover" aria-label={`放大第 ${page.pageNumber} 页`} title="点击封面查看大图" onClick={()=>setLargePage(page)}>
+                  <button type="button" className="cloud-page-cover" aria-label={`放大第 ${page.pageNumber} 页`} onClick={()=>setLargePage(page)}>
                     <span className="aug-preview-page-thumb"><i>Go Starters!</i><b>{page.title}</b><small>{page.subtitle}</small></span>
                   </button>
                   {!readOnly && <button type="button" role="checkbox" aria-checked={selected} aria-label={`选择第 ${page.pageNumber} 页`} className="aug-preview-page-check" onClick={()=>toggleItemSelection(page.pageNumber)}>{selected&&<Check size={13}/>}</button>}

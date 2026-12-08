@@ -1,3 +1,4 @@
+import {scheduleReview} from '../NextVersion/reviewState';
 import { enqueueScene, sceneGenerationIssues } from '../../data/videoCourseware/sceneJobs';
 import { advanceSceneRevisions } from './sceneRevisionActions';
 import { advanceCourseDraft } from './courseDraftActions';
@@ -109,6 +110,7 @@ export function finishVideoProject(id:string,composition?:PlaybackSettings,note?
  const version=p.revision+1,time=new Date().toISOString(),messageId=`${id}-result-${version}`;
  const result:CoursewareResult={coursewareId:p.coursewareId,title:p.title,version:`v${version}`,htmlContent:html,thumbnail:p.assets.find(a=>a.id==='cover')?.url,generationPreferences:p.preferences,videoProjectId:p.id};
  store.update(id,{phase:'ready',job:undefined,composition:next.composition,revision:version,resultMessages:[...p.resultMessages,{sourceMessageId,id:messageId,html,version,time,snapshot:{assets:p.assets,segments:p.segments,speakers:p.speakers,shots:p.shots,readyAssetIds:p.readyAssetIds,chapters:p.chapters,readySceneIds:p.readySceneIds,readyPageIds:p.readyPageIds},composition:next.composition,order:(p.workflowEvents?.length||0)+p.resultMessages.length}],pendingEdit:undefined,pendingEditAttachments:undefined});
+ scheduleReview(store.projects[id]);
  if(note)useConversationStore.getState().addUserMessage(p.conversationId,note);
  const cw=useCoursewareStore.getState();if(cw.coursewares.some(c=>c.id===p.coursewareId))cw.updateCourseware(p.coursewareId,coursewareFor(p,html));else cw.addCourseware(coursewareFor(p,html));
  useConversationStore.getState().addAssistantMessage(p.conversationId,result,'courseware-result');

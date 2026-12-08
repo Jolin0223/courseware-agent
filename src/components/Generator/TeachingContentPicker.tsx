@@ -92,7 +92,7 @@ const cloudFiles = [
 ];
 
 const menuItems = [
-  { id: 'cloud-pages', icon: CloudFolderIcon, title: '从云盘课件选页面', description: '提取指定页面的内容、风格或玩法' },
+  { id: 'cloud-pages', icon: CloudFolderIcon, title: '从云盘课件选页面', description: '提取指定页面的内容、风格或版式' },
   { id: 'word-book', icon: BookOpen, title: '从双语词书选词', description: '围绕所选单词生成认读、听音、拼写或口语练习' },
 ] as const;
 
@@ -332,7 +332,7 @@ export default function TeachingContentPicker({
           setSelectedPages(selectedPages.size === selectedCloudFile.pages ? new Set() : new Set(Array.from({ length: selectedCloudFile.pages }, (_, index) => index + 1)));
         }}><span className={selectedPages.size === selectedCloudFile.pages ? 'is-checked' : ''}>{selectedPages.size === selectedCloudFile.pages && <Check size={13} />}</span>全选</button></div>
                 <div className="iteach-cloud-page-grid">{visibleCloudPages.map(page => <div key={page} className={`iteach-cloud-page-card ${selectedPages.has(page)?'is-selected':''}`}>
-                  <button type="button" className="cloud-page-cover" aria-label={`放大第 ${page} 页`} title="点击封面查看大图" onClick={()=>setLargePage(page)}><span className={`iteach-cloud-thumb theme-${(page % 3) + 1}`}><i>Go Starters!</i><b>{page === 1 ? 'Unit 1 Colours' : page % 3 === 0 ? 'Grammar Focus' : 'Word Focus'}</b><small>{page % 2 === 0 ? 'listen · choose' : 'look · match'}</small></span></button>
+                  <button type="button" className="cloud-page-cover" aria-label={`放大第 ${page} 页`} onClick={()=>setLargePage(page)}><span className={`iteach-cloud-thumb theme-${(page % 3) + 1}`}><i>Go Starters!</i><b>{page === 1 ? 'Unit 1 Colours' : page % 3 === 0 ? 'Grammar Focus' : 'Word Focus'}</b><small>{page % 2 === 0 ? 'listen · choose' : 'look · match'}</small></span></button>
                   <button type="button" role="checkbox" aria-checked={selectedPages.has(page)} aria-label={`选择第 ${page} 页`} className="iteach-cloud-page-check" onClick={()=>toggleInSet(setSelectedPages,page)}>{selectedPages.has(page)&&<Check size={12}/>}</button>
                   <span>原课件第 {page} 页</span>
                 </div>)}</div>

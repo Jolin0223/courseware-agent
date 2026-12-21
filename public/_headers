@@ -3,3 +3,10 @@
 
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
+
+/ip-assets/bubu-1.mp3
+  Cache-Control: no-store
+/ip-assets/bubu-2.mp3
+  Cache-Control: no-store
+/ip-assets/dong-guide.mp3
+  Cache-Control: no-store

@@ -60,7 +60,19 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
  const enCid=chat.createNewConversation('盼盼 · 人教三上 Unit 1');
  startVideoProject(enCid,'用盼盼做一个讲人教版三年级上册第一单元单词的视频互动课件，配标准英音。',[],{contentFormat:'video'});
  const enId=`video-${enCid}`;
- store.update(enId,{title:'盼盼 · 人教三上 Unit 1',phase:'plan',job:undefined});
+ const english=useVideoCoursewareStore.getState().projects[enId];
+ const reviewOutline=(proj:typeof english,text:string[][])=>({
+  framework:{...proj.framework,userRequirement:proj.request,designStyle:'大字号、短句，围绕主角与学习内容组织画面'},
+  chapters:proj.chapters?.map((c,i)=>{const [title,content]=text[i]||text[text.length-1];return {...c,title,content,sourceContent:content}})
+ });
+ store.update(enId,{...reviewOutline(english,[
+  ['认识新朋友','盼盼邀请大家走进第一单元，观察图片并说出已经认识的单词。'],
+  ['听一听，跟着读','按本单元词表播放教研提供的标准发音。盼盼在词与词之间提示跟读。'],
+  ['听音找图','先听标准发音，再选择图片。作答前隐藏答案文字。'],
+  ['在情境中运用','盼盼给出生活情境，邀请学生用本单元词汇作答。'],
+  ['回顾所学','用本单元词表回顾重点读音。'],
+  ['课堂小结','选一个刚学的词，给同桌口头造句。']
+ ]),title:'盼盼 · 人教三上 Unit 1',phase:'plan',job:undefined});
  chat.renameConversation(enCid,'盼盼 · 人教三上 Unit 1');
 
  // Active lesson: 小低布布 · 《甄女》小古文（纯自然语言自动匹配古诗文与 IP，无须手工挂载）
@@ -68,6 +80,14 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
  startVideoProject(cid,'用小低布布做一个讲《甄女》小古文的视频互动课件，讲清通假字和句意。',wukongFixture.attachments,{contentFormat:'video'});
  const id=`video-${cid}`,p=useVideoCoursewareStore.getState().projects[id];
  const basePatch={
+  ...reviewOutline(p,[
+   ['走近《甄女》','布布带着问题入场，邀请学生观察题目、猜测故事。'],
+   ['听读原文','按教材核准的原文逐句朗读，学生跟随字幕感受停顿。'],
+   ['读准关键字','对照教研注音与释义理解重点字。只讲教材已标注的通假字。'],
+   ['理解句意','学生先试说句意，再对照核准译文，找出人物和行动。'],
+   ['复述故事','布布邀请学生用自己的话复述，回顾易读错的字。'],
+   ['课堂小结','说说帮助你读懂文章的一个关键词。']
+  ]),
   title:'小低布布 · 妙笔《甄女》',
  };
  if(step==='outline'){

@@ -106,8 +106,9 @@ function Outline({project}:{project:VideoProject}){
  <label className="vc-plan-goal of-design-style">设计风格<AutoGrowPlanTextarea aria-label="设计风格" readOnly={readOnly} value={project.framework.designStyle} placeholder="描述画面风格、配色、布局，以及文字和按钮的呈现方式。" onChange={e=>store.update(project.id,{framework:{...project.framework,designStyle:e.target.value}})}/></label>
  {dragGhost&&<div className="of-drag-ghost" style={{left:dragGhost.x,top:dragGhost.y,width:dragGhost.width}}><GripVertical size={16}/><span>{dragGhost.title}</span></div>}
  </div>;
+ const needsVoice=project.ipBindings?.some(b=>!b.voiceId&&project.speakers.some(s=>s.ipRoleId===b.ipRoleId));
  return <div className="vc-workflow of-outline" data-video-plan={project.id}><RequirementCard title="视频互动课件需求确认" framework={project.framework} readOnly={readOnly} bodyContent={contents}/><Controls project={project}/>
- {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>confirmOutline(project.id)}>确认需求，继续生成</button></div>,confirmationDock)}
+ {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={needsVoice||Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>confirmOutline(project.id)}>{needsVoice?'请先选择本课临时声音':'确认需求，继续生成'}</button></div>,confirmationDock)}
  {removing&&removePopoverStyle&&createPortal(<div ref={removePopover} className="of-delete-popover" role="dialog" aria-label="确认删除章节" style={removePopoverStyle}><strong>删除本章及其后续场景安排？</strong><div className="of-delete-actions"><button className="vc-btn" onClick={()=>{setRemoving(null);removeTrigger.current?.focus();}}>取消</button><button className="vc-btn danger" onClick={()=>{store.update(project.id,{chapters:chapters.filter(c=>c.id!==removing)});setRemoving(null);}}>删除章节</button></div></div>,document.body)}
 
  </div>;

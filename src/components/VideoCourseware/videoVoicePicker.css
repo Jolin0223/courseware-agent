@@ -49,3 +49,25 @@
 .vvp-gen-btn{border:0;border-radius:9px;background:#0d7463;color:#fff;font-size:12.5px;font-weight:600;padding:7px 14px;cursor:pointer;white-space:nowrap}
 .vvp-gen-btn:disabled{background:#94a3b8;cursor:not-allowed}
 @media(max-width:560px){.vvp-v2-list{grid-template-columns:1fr}}
+.vvp-shade{position:fixed;top:0;left:0;bottom:0;right:0;background:rgba(16,32,52,.32);z-index:30200;display:flex;align-items:center;justify-content:center}
+.vvp-clean.vvp-dropdown{position:relative;width:494px;max-width:94vw;max-height:92vh;outline:none;color:#213249;font-family:inherit;text-align:left;border-radius:18px}
+.vvp-clean .vvp-title,.vvp-clean .vvp-head,.vvp-clean .vvp-pick{display:flex;align-items:center;justify-content:space-between}
+.vvp-clean .vvp-title{padding:19px 22px 0;font-size:18px}
+.vvp-desc{margin:6px 22px 12px;line-height:1.5;font-size:13px;color:#64748b}
+.vvp-clean .vvp-head{padding:3px 20px 10px;border-bottom:1px solid #edf2f7}
+.vvp-clean .vvp-categories{padding:10px 20px 2px}
+.vvp-clean .vvp-categories i{height:16px;border-left:1px solid #d6dce5;margin:0 5px}
+.vvp-clean .vvp-list{padding:6px 18px 14px;flex:0 1 auto;max-height:338px;min-height:62px;overflow:auto}
+.vvp-clean .vvp-option{margin-top:7px;padding:0 13px;display:flex;align-items:center;cursor:default}
+.vvp-clean .vvp-pick{background:transparent;color:inherit;border:0;font:inherit;text-align:left;flex:1;padding:11px 0 11px 6px;cursor:pointer}
+.vvp-clean .vvp-play{width:35px;height:35px}
+.vvp-clean .vvp-copy strong{font-size:14px}
+.vvp-clean .vvp-copy small{font-size:12px}
+.vvp-clean .vvp-range{padding:10px 18px;border-top:1px solid #e8ecf0;font-size:13px}
+.vvp-range label{display:inline-block;margin-right:14px}
+.vvp-clean .vvp-v2-foot{padding:13px 20px}
+.vvp-clean .vvp-gen-btn{height:36px;font-size:14px}
+.vvp-clean .vvp-head small,.vvp-clean .vvp-v2-foot small{color:#536379;font-size:12px}
+.vvp-clean .vvp-tabs button+button,.vvp-clean .vvp-categories button+button{margin-left:4px}
+.vvp-clean .vvp-title,.vvp-clean .vvp-head,.vvp-clean .vvp-categories,.vvp-clean .vvp-range,.vvp-clean .vvp-v2-foot,.vvp-desc{flex-shrink:0}
+@media(max-width:480px){.vvp-clean .vvp-search input{width:84px}.vvp-clean .vvp-head{flex-wrap:wrap}.vvp-clean .vvp-v2-foot{padding:10px 14px}.vvp-clean .vvp-v2-foot small{max-width:48%}}

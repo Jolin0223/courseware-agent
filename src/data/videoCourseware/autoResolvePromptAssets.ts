@@ -148,6 +148,8 @@ export function wordBookUnitToSource(unit: AutoWordBookUnit, id?: string): Teach
 }
 
 export function inferIpStageFromPrompt(text: string, role: IpRoleSpec): IpStage {
+  const local=role.aliases.map(alias=>new RegExp('(幼儿|小低|小高)(?:的)?'+alias,'i').exec(text.replace(/\s/g,''))).find(Boolean);
+  if(local)return local[1]==='幼儿'?'preschool':local[1]==='小高'?'upper':'lower';
   if (/幼儿|小班|中班|大班|启蒙/.test(text)) return 'preschool';
   if (/小高|四年级|五年级|六年级|高年级/.test(text)) return 'upper';
   if (/小低|一年级|二年级|三年级|一上|二上|三上|低年级/.test(text)) return 'lower';

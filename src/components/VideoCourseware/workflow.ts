@@ -14,7 +14,8 @@ import { wukongFixture } from '../../data/videoCourseware/fixtures';
 import { defaultPlayback } from '../../data/videoCourseware/model';
 import { createFixture } from '../../data/videoCourseware/fixtures';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
-import { autoResolvePromptAssets } from '../../data/videoCourseware/autoResolvePromptAssets';
+import { matchingRoles, releasedFor } from '../../data/videoCourseware/ipRoles';
+import { autoResolvePromptAssets, inferIpStageFromPrompt } from '../../data/videoCourseware/autoResolvePromptAssets';
 import { useConversationStore } from '../../store/conversationStore';
 import { useCoursewareStore } from '../../store/coursewareStore';
 import { useUIStore } from '../../store/uiStore';
@@ -88,16 +89,21 @@ export function confirmVideoPlan(id:string):boolean{
 export function startVideoProject(conversationId:string,request:string,attachments:UploadedAttachment[],preferences:GenerationPreferences){
  const fixture=createFixture(request,attachments,preferences),id=`video-${conversationId}`;
  const resolved=autoResolvePromptAssets(request,attachments);
- const matchedIp=resolved.matchedIp?.role;
- const ipStage=resolved.matchedIp?.stage;
- const ipSpeakerIndex=matchedIp?(Math.max(0,fixture.speakers.findIndex(s=>s.role!=='narrator'))):-1;
- const speakers=fixture.speakers.map((s,idx)=>{
-  if(matchedIp&&ipStage&&idx===ipSpeakerIndex){
-   return {...s,name:matchedIp.name,ipRoleId:matchedIp.id,ipStage,voiceName:matchedIp.voiceStatus==='ready'?s.voiceName:'官方声音待就绪（可先选临时声）',voiceId:matchedIp.voiceStatus==='ready'?s.voiceId:undefined};
-  }
-  return {...s,voiceName:s.role==='narrator'&&preferences.voiceName?preferences.voiceName:s.voiceName,voiceId:s.role==='narrator'?preferences.voiceId:undefined,voiceLanguage:s.role==='narrator'?preferences.voiceLanguage:undefined};
+ const roles=matchingRoles(request);
+ const ipBindings=roles.map(role=>{
+  const official=releasedFor(role);
+  return {ipRoleId:role.id,stage:inferIpStageFromPrompt(request,role),voiceId:official?.id,voiceName:official?.name,tempVoice:false};
  });
- const ipBindings=matchedIp&&ipStage?[{ipRoleId:matchedIp.id,stage:ipStage,tempVoice:false,voiceName:undefined}]:undefined;
+ const speakers: VideoProject['speakers']=fixture.speakers.map(s=>({...s,voiceName:s.role==='narrator'&&preferences.voiceName?preferences.voiceName:s.voiceName,voiceId:s.role==='narrator'?preferences.voiceId:undefined,voiceLanguage:s.role==='narrator'?preferences.voiceLanguage:undefined}));
+ const slots=speakers.filter(s=>s.role==='character');
+ roles.forEach((role,i)=>{
+   // A character that is explicitly silent only needs visual references.
+   if(role.aliases.some(alias=>new RegExp(alias+'(?:只出镜|只出现|只做动作|不发声|不说话|没有台词|无台词|保持安静)','i').test(request.replace(/\s/g,''))))return;
+   const binding=ipBindings[i], voice=releasedFor(role);
+   const base=slots[i];
+   const speaker: VideoProject['speakers'][number]={id:base?.id||'ip-'+role.id,role:'character',name:role.name,ipRoleId:role.id,ipStage:binding.stage,voiceName:voice?.name||role.voiceStatusLabel,voiceId:voice?.id,voiceLanguage:voice?.language};
+   if(base)speakers[speakers.indexOf(base)]=speaker;else speakers.push(speaker);
+ });
  const project:VideoProject={id,conversationId,coursewareId:Date.now(),fixtureId:fixture.id,title:fixture.title,request,subject:fixture.subject,grade:fixture.grade,attachments:resolved.attachments,framework:fixture.framework,preferences,videoUse:'关键环节',speakers,ipBindings,chapters:makeOutline(fixture.segments),segments:fixture.segments.map(s=>({...s,content:initialSceneContent(s,fixture.id)})),assets:fixture.assets,phase:'planning',workflowVersion:5,readyAssetIds:[],composition:{...defaultPlayback,overlays:{},assetOverrides:{}},revision:0,resultMessages:[]};
  useVideoCoursewareStore.getState().put(project);
  useConversationStore.getState().addUserMessage(conversationId,{text:request,attachments,generationPreferences:preferences});

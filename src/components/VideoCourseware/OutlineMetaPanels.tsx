@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, BookText, CheckCircle2, Eye, Play, Square, Volume2 } from 'lucide-react';
 import type { ClassicTextItem } from '../../types';
-import { IP_ROLES, IP_STAGE_LABELS, type IpRoleSpec, type IpStage } from '../../data/videoCourseware/ipRoles';
+import { IP_ROLES, IP_STAGE_LABELS, releasedFor, type IpRoleSpec, type IpStage } from '../../data/videoCourseware/ipRoles';
 import type { VideoProject } from '../../data/videoCourseware/model';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
-import VideoVoicePicker from './VideoVoicePicker';
+import VideoVoicePicker, {sampleFor} from './VideoVoicePicker';
 import { VideoModal } from './Shared';
 import './outlineMetaPanels.css';
 
@@ -112,6 +112,12 @@ export function RoleVoiceConfirmPanel({
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
   const [notice, setNotice] = useState('');
 
+  useEffect(()=>()=>{if(audioEl){audioEl.onended=null;audioEl.pause()}},[audioEl]);
+  useEffect(()=>{
+    const stop=()=>{audioEl?.pause();setPlayingId(null)};
+    window.addEventListener('courseware-voice-picker-open',stop);
+    return ()=>window.removeEventListener('courseware-voice-picker-open',stop);
+  },[audioEl]);
   const bindings = project.ipBindings || [];
   if (!bindings.length && !project.speakers.length) return null;
 
@@ -137,14 +143,14 @@ export function RoleVoiceConfirmPanel({
 
   const changeStage = (ipRoleId: IpRoleSpec['id'], stage: IpStage) => {
     const nextBindings = (project.ipBindings || []).map(b => b.ipRoleId === ipRoleId ? { ...b, stage } : b);
-    store.update(project.id, { ipBindings: nextBindings });
+    store.update(project.id, { ipBindings: nextBindings, speakers: project.speakers.map(s=>s.ipRoleId===ipRoleId?{...s,ipStage:stage}:s) });
     const role = IP_ROLES.find(r => r.id === ipRoleId);
     setNotice(`已切换为「${role?.name}·${IP_STAGE_LABELS[stage]}」，将整套替换正/侧/背 3 张参考图，默认不自动换声。`);
   };
 
-  const applyVoiceToBinding = (ipRoleId: IpRoleSpec['id'], voiceId: string, voiceName: string) => {
+  const applyVoiceToBinding = (ipRoleId: IpRoleSpec['id'], voiceId: string, voiceName: string, voiceLanguage: string) => {
     const nextBindings = (project.ipBindings || []).map(b => b.ipRoleId === ipRoleId ? { ...b, voiceId, voiceName, tempVoice: true } : b);
-    const nextSpeakers = project.speakers.map(s => s.ipRoleId === ipRoleId ? { ...s, voiceId, voiceName } : s);
+    const nextSpeakers = project.speakers.map(s => s.ipRoleId === ipRoleId ? { ...s, voiceId, voiceName, voiceLanguage } : s);
     store.update(project.id, { ipBindings: nextBindings, speakers: nextSpeakers });
     setNotice(`已为本课暂选临时声音「${voiceName}」，不会修改官方 IP 音色库。`);
   };
@@ -153,12 +159,16 @@ export function RoleVoiceConfirmPanel({
     <section className="omp-roles" aria-label="角色与声音确认">
       <div className="omp-roles-head">
         <strong><Volume2 size={15} />角色与声音</strong>
-        <small>已从提示词自动识别角色 IP · 播放端角色字幕默认带头部特写圆头像（旁白无头像）</small>
+        <small>按角色匹配声音，语气随台词自动调整</small>
       </div>
 
       {bindings.map(binding => {
         const role = IP_ROLES.find(r => r.id === binding.ipRoleId);
         if (!role) return null;
+        const silent=!project.speakers.some(s=>s.ipRoleId===role.id);
+        const released=releasedFor(role);
+        const temporary=!!(binding.tempVoice && binding.voiceId && binding.voiceName);
+        const sample=sampleFor(binding.voiceId);
         return (
           <div key={role.id} className="omp-role-row">
             <img className="omp-avatar" src={role.views[binding.stage].front} alt={role.name} />
@@ -166,50 +176,34 @@ export function RoleVoiceConfirmPanel({
               <div className="omp-role-title">
                 <b>{role.name}</b>
                 <span className="omp-pill ip">官方 IP · {role.system}</span>
-                <span className={`omp-pill ${binding.tempVoice && binding.voiceName ? 'ok' : 'warn'}`}>
-                  {binding.tempVoice && binding.voiceName ? `本课临时声音：${binding.voiceName}` : role.voiceStatusLabel}
+                <span className={`omp-pill ${silent || temporary || released ? 'ok' : 'warn'}`}>
+                  {silent ? '本课无台词' : temporary ? `本课临时声音 · ${binding.voiceName}` : released ? `官方声音 · ${released.name}` : role.voiceStatusLabel}
                 </span>
               </div>
               <p className="omp-role-desc">
-                已自动挂载 <b>{IP_STAGE_LABELS[binding.stage]}</b> 正/侧/背 3 张参考图 ｜ {binding.tempVoice && binding.voiceName ? '官方声音补录上线后再切换正式声纹' : role.voiceNote}
+                <b>{IP_STAGE_LABELS[binding.stage]}</b> · 正面、侧面和背面已匹配。{silent ? '本课只使用角色形象。' : temporary ? '本课沿用选定的声音。' : released ? '全课沿用同一声音。' : role.voiceNote}
               </p>
             </div>
             <div className="omp-role-actions">
               {!readOnly && (
-                <select
-                  aria-label={`${role.name}学段`}
-                  className="omp-stage-sel"
-                  value={binding.stage}
-                  onChange={e => changeStage(role.id, e.target.value as IpStage)}
-                >
-                  <option value="preschool">幼儿</option>
-                  <option value="lower">小低</option>
-                  <option value="upper">小高</option>
-                </select>
+                <div className="omp-age-group" role="group" aria-label={role.name+'学段'}>{(['preschool','lower','upper'] as const).map(k=><button type="button" key={k} aria-pressed={binding.stage===k} onClick={()=>changeStage(role.id,k)}>{IP_STAGE_LABELS[k]}</button>)}</div>
               )}
               <button
                 type="button"
                 className="omp-btn-icon"
                 onClick={() => setViewingRole({ role, stage: binding.stage })}
-                title="查看正/侧/背三视图与外观锚点"
+                aria-label="查看三视图"
               >
                 <Eye size={14} />三视图
               </button>
-              <button
-                type="button"
-                className={`omp-play ${playingId === role.id ? 'is-playing' : ''}`}
-                onClick={() => togglePlay(role.id, role.sampleAudioUrl, role.sampleAudioLabel || role.name)}
-                title="试听教研原音（未复刻）"
-              >
-                {playingId === role.id ? <Square size={10} /> : <Play size={11} fill="currentColor" />}
-              </button>
-              {!readOnly && (
+              {!silent&&sample&&<button type="button" className={playingId===role.id?'omp-play is-playing':'omp-play'} onClick={()=>togglePlay(role.id,sample,binding.voiceName)} aria-label={'试听'+role.name+'当前声音'}>{playingId===role.id?<Square size={11}/>:<Play size={12} fill="currentColor"/>}</button>}
+              {!silent && !readOnly && !released && (
                 <VideoVoicePicker
-                  selectedVoice={binding.voiceId}
+                  context="temporary" preferredLanguage={role.id==='pax'?'en-GB':'zh-CN'} selectedVoice={binding.voiceId}
                   assetName={role.name}
                   speakerName={role.name}
-                  triggerLabel={binding.tempVoice && binding.voiceName ? '换声音' : '选临时声'}
-                  onRegenerate={v => applyVoiceToBinding(role.id, v.id, v.name)}
+                  triggerLabel={temporary ? '换声音' : '选临时声音'}
+                  onRegenerate={v => applyVoiceToBinding(role.id, v.id, v.name, v.language)}
                 />
               )}
             </div>
@@ -228,17 +222,17 @@ export function RoleVoiceConfirmPanel({
             <p className="omp-role-desc">当前音色：{s.voiceName || '知性女声'}{s.role === 'narrator' ? '（仅绑定声音，不占画面）' : ''}</p>
           </div>
           <div className="omp-role-actions">
-            <button type="button" className="omp-play" onClick={() => togglePlay(s.id, undefined, s.voiceName || s.name)} title="试听样音">
+            <button type="button" className="omp-play" disabled={!sampleFor(s.voiceId)} onClick={() => togglePlay(s.id, sampleFor(s.voiceId), s.voiceName || s.name)} aria-label={"试听"+s.name}>
               <Play size={11} fill="currentColor" />
             </button>
             {!readOnly && (
               <VideoVoicePicker
-                selectedVoice={s.voiceId}
+                context="role" preferredLanguage={s.voiceLanguage==='en-GB'||/英语|英音|英文/.test(project.request)?'en-GB':'zh-CN'} character={s.role==='character'} selectedVoice={s.voiceId}
                 assetName={s.name}
                 speakerName={s.name}
                 triggerLabel="更换"
                 onRegenerate={v => {
-                  const nextSpeakers = project.speakers.map(x => x.id === s.id ? { ...x, voiceId: v.id, voiceName: v.name } : x);
+                  const nextSpeakers = project.speakers.map(x => x.id === s.id ? { ...x, voiceId: v.id, voiceName: v.name, voiceLanguage: v.language } : x);
                   store.update(project.id, { speakers: nextSpeakers });
                   setNotice(`已将「${s.name}」声音更新为「${v.name}」。`);
                 }}

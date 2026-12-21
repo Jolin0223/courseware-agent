@@ -9,8 +9,8 @@ export interface ImageReference { assetId:string; purpose:string; range:string; 
 export interface AudioCue { id:string; assetId:string; start:number; trimStart:number; trimEnd:number; mode:'playback'|'reference'; description:string; }
 export interface OutlineChapter { id:string; title:string; content:string; sourceContent?:string; segmentIds:string[]; }
 export interface VideoSegment { revision?:number; sourceContent?:string; content?:string; chapterId?:string; id:string; chapter:string; title:string; kind:SegmentKind; purpose:string; interaction:string; next:string; seconds:number; dialogue:string; speakerId:string; visual:string; transition:string; }
-export interface Speaker { id:string; name:string; role:'narrator'|'character'; voiceName:string; voiceId?:string; voiceLanguage?:string; sample?:string; }
-export interface MediaAsset { promptStatus?:string; originAssetId?:string; imageGeneration?:{mode:'image-to-image'|'text-to-image';referenceUrl?:string;referenceName?:string}; id:string; kind:AssetKind; name:string; url?:string; poster?:string; prompt:string; segmentIds:string[]; speakerId?:string; text?:string; seconds?:number; role?:string; overlay?:{sceneId:string}; audioUse?:'video'|'interaction'; referenceFor?:string; planningOnly?:boolean; revision?:number; videoDependency?:boolean; sourcePrompt?:string; videoInputs?:{firstFrameId?:string;lastFrameId?:string;references:ImageReference[];audioStarts?:number[];audioDescriptions?:string[]}; }
+export interface Speaker { id:string; name:string; role:'narrator'|'character'; voiceName:string; voiceId?:string; voiceLanguage?:string; sample?:string; ipRoleId?: 'bubu' | 'dongdong' | 'pax'; ipStage?: 'preschool' | 'lower' | 'upper'; }
+export interface MediaAsset { promptStatus?:string; originAssetId?:string; imageGeneration?:{mode:'image-to-image'|'text-to-image';referenceUrl?:string;referenceName?:string}; id:string; kind:AssetKind; name:string; url?:string; poster?:string; prompt:string; segmentIds:string[]; speakerId?:string; text?:string; emotion?: 'auto' | 'calm' | 'happy' | 'surprised' | 'sad' | 'urgent'; seconds?:number; role?:string; overlay?:{sceneId:string}; audioUse?:'video'|'interaction'; referenceFor?:string; planningOnly?:boolean; revision?:number; videoDependency?:boolean; sourcePrompt?:string; videoInputs?:{firstFrameId?:string;lastFrameId?:string;references:ImageReference[];audioStarts?:number[];audioDescriptions?:string[]}; }
 export interface VideoShot {
  id:string; segmentId:string; videoAssetId:string; firstFrameId?:string; lastFrameId?:string;
  references?:ImageReference[]; audioCues?:AudioCue[];
@@ -45,8 +45,10 @@ export interface VideoProject {
  workflowRuns?:Partial<Record<WorkflowStage,string>>; workflowSnapshots?:Record<string,WorkflowSnapshot>;
  workflowEvents?:Array<{runId:string;stage:WorkflowStage;time:string;order?:number;confirmation:string;sceneCount?:number;status?:'generating'|'completed'|'failed';error?:string}>;
  publishedTargets?:VideoPublicationTarget[]; publishedVersions?:Record<string,VideoPublicationStatus>;
+ ipBindings?: Array<{ ipRoleId: 'bubu' | 'dongdong' | 'pax'; stage: 'preschool' | 'lower' | 'upper'; voiceId?: string; voiceName?: string; tempVoice?: boolean }>;
+ clonedFrom?:{projectId?:string;coursewareId?:number;title:string;version:number;fromPublished?:boolean};
  submittedEdits?:Array<{baseVersion:number;message:ConversationMessage}>;
- composition:PlaybackSettings; revision:number; pendingEdit?:string; pendingEditAttachments?:UploadedAttachment[]; resultMessages:Array<{sourceMessageId?:string;id:string;html:string;version:number;time:string;order?:number;snapshot?:WorkflowSnapshot;composition?:PlaybackSettings}>;
+ composition:PlaybackSettings; revision:number; pendingEdit?:string; pendingEditAttachments?:UploadedAttachment[]; resultMessages:Array<{sourceMessageId?:string;settingsOnly?:boolean;id:string;html:string;version:number;time:string;order?:number;snapshot?:WorkflowSnapshot;composition?:PlaybackSettings}>;
 }
 export const segmentLabels:Record<SegmentKind,string>={video:'视频',mixed:'视频＋互动',h5:'互动页面'};
 export const defaultPlayback:PlaybackSettings={subtitles:true,soundEffects:true,overlays:{},assetOverrides:{}};

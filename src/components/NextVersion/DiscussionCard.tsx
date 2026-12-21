@@ -13,16 +13,17 @@ import { useConversationStore } from '../../store/conversationStore';
 import toast from '../../utils/toast';
 import './dialogue.css';
 
-const useActions = create<{sent:Record<string,boolean>;mark:(id:string)=>void}>()(persist(set=>({
- sent:{}, mark:id=>set(s=>({sent:{...s.sent,[id]:true}})),
+const useActions = create<{editing:Record<string,boolean>;sent:Record<string,boolean>;mark:(id:string)=>void}>()(persist(set=>({
+ editing:{},sent:{}, mark:id=>set(s=>({sent:{...s.sent,[id]:true}})),
 }),{name:'dialogue-confirmations'}));
 
 export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
- const current=useVideoCoursewareStore(s=>plan.projectId?s.projects[plan.projectId]:undefined);
+ const current=useVideoCoursewareStore(s=>plan.projectId?s.projects[plan.projectId]:Object.values(s.projects).find(p=>p.conversationId===plan.conversationId));
  const latest=useConversationStore(s=>s.conversations.find(c=>c.id===plan.conversationId)?.messages.filter(m=>m.type==='video-discussion').at(-1)?.content as DiscussionPlan|undefined);
  const sent=useActions(s=>Boolean(plan.id && s.sent[plan.id]));
+ const editing=useActions(s=>Boolean(plan.id && s.editing[plan.id]));
  const [copied,setCopied]=useState(false);
- const stale=Boolean(plan.projectId && current?.revision!==plan.baseVersion);
+ const stale=Boolean(plan.projectId ? !current || current.revision!==plan.baseVersion : current);
  const superseded=Boolean(plan.id && latest?.id!==plan.id);
  const reply=plan.reply || {kind:'legacy',text:plan.proposal};
  const active=useDialogueStream(s=>s.active[plan.conversationId]===plan.id && Boolean(plan.id));
@@ -30,7 +31,7 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
  const streaming=Boolean(plan.stream?.status==='streaming' && active);
  const complete=!plan.stream || plan.stream.status==='complete';
  const text=plan.stream?.body ?? dialogueMarkdown(reply,plan.request);
- const disabled=stale||superseded||sent||!complete;
+ const disabled=editing||stale||superseded||sent||!complete;
  const transfer=(send:boolean)=>{
   if(disabled||!reply.draft)return;
   const accepted=handoff({
@@ -41,7 +42,11 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
   });
   if(accepted){
    useConversationStore.getState().setWaitingForUserAction(plan.conversationId,false);
-   if(send && plan.id)useActions.getState().mark(plan.id);
+   if(plan.id){
+    const id=plan.id;
+    if(send)useActions.getState().mark(id);
+    else useActions.setState(s=>({editing:{...s.editing,[id]:true}}));
+   }
    toast(send?'已提交，开始处理':'已填入输入区，可以继续编辑');
   }
  };
@@ -58,9 +63,10 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
   {complete && reply.confirmation && reply.draft && <div className="nv-execution" aria-label="执行确认">
    <strong>{plan.projectId?'确认这次修改':'确认生成内容'}</strong>
    {reply.draft.edits ? <div className="nv-execution-changes">{Object.entries(reply.draft.edits).map(([id,instruction])=><div key={id}>
-    <b>{current?.segments.find(s=>s.id===id)?.title || id}</b><p>{instruction}</p>
+    <b>{current?.segments.some(s=>s.id===id) ? '第 '+(current.segments.findIndex(s=>s.id===id)+1)+' 场 · '+current.segments.find(s=>s.id===id)?.title : '原场景已变更'}</b><p>{instruction}</p>
    </div>)}</div> : <p className="nv-execution-changes">{reply.draft.text}</p>}
-   {disabled ? <div className="nv-execution-status">{sent?'已提交':stale?'课件版本已更新，请基于新版重新确认':'后续讨论已更新，请确认最新内容'}</div> :
+   {!!plan.attachments.length && <p>随本次提交的材料 · {plan.attachments.map(a=>a.name).join('、')}</p>}
+   {disabled ? <div className="nv-execution-status">{sent?'已提交':editing?'已填入编辑区，请在编辑区核对后发送':stale?'课件版本已更新，请基于新版重新确认':'后续讨论已更新，请确认最新内容'}</div> :
     <div className="nv-execution-buttons">
      <button className="vc-btn" onClick={()=>transfer(false)}><Pencil size={14}/>继续编辑</button>
      <button className="vc-btn primary" onClick={()=>transfer(true)}>{plan.projectId?'确认修改':'确认生成课件'}</button>

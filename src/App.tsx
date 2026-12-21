@@ -1,5 +1,5 @@
 import {restoreDiscussions} from './components/NextVersion/restoreDiscussions';
-import {openNextVersionDemo} from './components/NextVersion/demoEntry';
+import {openNextVersionDemo, openVideoCloneDemo, openReview1222Demo} from './components/NextVersion/demoEntry';
 import {openFailureDemo,failureDemoAvailable,failureDemoEntries,type FailureDemoEntry} from './components/VideoCourseware/editFailureDemo';
 import TaskFailureReview from './pages/TaskFailureReview';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,14 +15,15 @@ import WukongFlowPage from './pages/WukongFlowPage';
 import EditorDrawer from './components/Layout/EditorDrawer';
 import InspirationAssistant from './components/Generator/InspirationAssistant';
 import CoursewareEntryLoading, { type CoursewareEntryLoadingMode } from './components/common/CoursewareEntryLoading';
-import VideoCloneUnavailable from './components/common/VideoCloneUnavailable';
+import VideoCloneUnavailable, { type VideoCloneBlockReason } from './components/common/VideoCloneUnavailable';
 import GlobalLoadingOverlay from './components/common/GlobalLoadingOverlay';
 import { useUIStore } from './store/uiStore';
 import { useConversationStore, getFrameworkForCourseware } from './store/conversationStore';
 import { useCoursewareStore } from './store/coursewareStore';
 import { CLONE_COURSEWARE_PROMPT } from './constants/cloneCourseware';
 import toast from './utils/toast';
-import { createWindowClone, readCloneRequest, isVideoCloneSource } from './utils/cloneWindow';
+import { createWindowClone, readCloneRequest, isVideoCloneSource, resolveVideoCloneSnapshot } from './utils/cloneWindow';
+import { hasVideoCoursewareAccess, loadVideoCoursewareAccess } from './utils/videoCoursewareAccess';
 import { videoProjectStorage } from './store/videoProjectStorage';
 
 const NO_PERMISSION_ICON = 'https://aigc-material.xdf.cn/lingguang-aigc/material/chenjialing12/0yfywsZi-2fc4cc73-45eb-4d17-9c50-89c25838bf23.png';
@@ -58,18 +59,26 @@ function AppContent() {
   useEffect(()=>{
     const entry=new URLSearchParams(location.search).get('demoEntry');
     if(entry==='next-version'||entry==='discussion'){let cancelled=false;void openNextVersionDemo(()=>cancelled,entry==='discussion');return()=>{cancelled=true;};}
+    if(entry==='review-1222'){const step=(new URLSearchParams(location.search).get('step')||'outline') as 'outline'|'scenes'|'preview';let cancelled=false;void openReview1222Demo(()=>cancelled,step);return()=>{cancelled=true;};}
+    if(entry==='video-clone'||entry==='video-clone-source'){let cancelled=false;void openVideoCloneDemo(()=>cancelled,entry==='video-clone');return()=>{cancelled=true;};}
     if(!failureDemoAvailable||!entry||!(entry in failureDemoEntries))return;
     let cancelled=false;
     void openFailureDemo(entry as FailureDemoEntry,()=>cancelled).catch(()=>{if(!cancelled)toast('演示加载失败，请刷新后重试');});
     return()=>{cancelled=true;};
   },[location.search]);
 
-  const showVideoCloneUnavailable = new URLSearchParams(location.search).get('demoEntry') === 'video-clone-unavailable';
-  const showVideoCloneNotice = useCallback(() => {
+  const demoEntryParam = new URLSearchParams(location.search).get('demoEntry');
+  const videoCloneBlockReason: VideoCloneBlockReason | null = demoEntryParam === 'video-clone-no-access'
+    ? 'no-access'
+    : demoEntryParam === 'video-clone-unavailable'
+      ? 'missing-snapshot'
+      : null;
+  const showVideoCloneUnavailable = videoCloneBlockReason !== null;
+  const showVideoCloneNotice = useCallback((reason: VideoCloneBlockReason = 'missing-snapshot') => {
     closePreview();
     setEntryLoading(null);
     setSidebarCollapsed(false);
-    navigate('/?demoEntry=video-clone-unavailable', {replace:true});
+    navigate(`/?demoEntry=${reason === 'no-access' ? 'video-clone-no-access' : 'video-clone-unavailable'}`, {replace:true});
   }, [closePreview, setSidebarCollapsed, navigate]);
   useEffect(() => {
     if(showVideoCloneUnavailable){closePreview();setSidebarCollapsed(false);}
@@ -80,10 +89,26 @@ function AppContent() {
     if (!token) return;
     let cancelled = false;
     setEntryLoading({ mode: 'clone' });
-    void readCloneRequest(token).then(request => {
+    void Promise.all([loadVideoCoursewareAccess(), readCloneRequest(token)]).then(([, request]) => {
       if (cancelled) return;
       if (!request) { toast('同款课件暂未加载，请从原课件重新打开'); setEntryLoading(null); return; }
-      if(request.project || isVideoCloneSource(request.courseware)){showVideoCloneNotice();return;}
+      const isVideo = Boolean(request.project) || isVideoCloneSource(request.courseware);
+      if (isVideo) {
+        if (!hasVideoCoursewareAccess()) { showVideoCloneNotice('no-access'); return; }
+        const resolved = request.project
+          ? { project: request.project, sourceVersion: request.sourceVersion || request.project.revision || 1, fromPublished: request.fromPublished }
+          : resolveVideoCloneSnapshot(request.courseware, undefined, true);
+        if (!resolved) { showVideoCloneNotice('missing-snapshot'); return; }
+        const clone = createWindowClone({ courseware: request.courseware, ...resolved });
+        setSidebarCollapsed(false);
+        openPreview(clone.coursewareId, 'v1');
+        setPendingAssistantPrompt('');
+        toast('已创建同款视频课件第 1 版，可直接修改');
+        setEntryLoading(null);
+        navigate('/', { replace: true });
+        void videoProjectStorage.removeItem(`clone-request-${token}`);
+        return;
+      }
       const clone = createWindowClone(request);
       setSidebarCollapsed(false);
       openPreview(clone.coursewareId, 'v1');
@@ -115,7 +140,6 @@ function AppContent() {
 
     const cw = coursewares.find(c => c.id === cloneCoursewareId);
     if (!cw) return;
-    if(isVideoCloneSource(cw)){showVideoCloneNotice();return;}
 
     const pendingKey = `clone:${cloneCoursewareId}`;
     if (pendingEntryKeyRef.current === pendingKey) return;
@@ -128,19 +152,40 @@ function AppContent() {
       resourceId: `AI-DEMO-${String(cw.id).padStart(4, '0')}`,
     });
 
-    const timer = window.setTimeout(() => {
-      const framework = getFrameworkForCourseware(cw.id);
-      const clone = createCloneConversation(cw.title, framework, cw.htmlContent);
-      openPreview(clone.coursewareId, 'v1');
-      setPendingAssistantPrompt(CLONE_COURSEWARE_PROMPT);
-      toast('已创建同款课件第一版');
-      pendingEntryKeyRef.current = null;
-      setEntryLoading(null);
-      navigate('/', { replace: true });
-    }, 760);
+    let cancelled = false;
+    let timer = 0;
+    void loadVideoCoursewareAccess().then(() => {
+      if (cancelled) return;
+      if (isVideoCloneSource(cw)) {
+        pendingEntryKeyRef.current = null;
+        if (!hasVideoCoursewareAccess()) { showVideoCloneNotice('no-access'); return; }
+        const resolved = resolveVideoCloneSnapshot(cw, undefined, true);
+        if (!resolved) { showVideoCloneNotice('missing-snapshot'); return; }
+        timer = window.setTimeout(() => {
+          const clone = createWindowClone({ courseware: cw, ...resolved });
+          openPreview(clone.coursewareId, 'v1');
+          setPendingAssistantPrompt('');
+          toast('已基于最新已发布版本创建同款课件第 1 版');
+          setEntryLoading(null);
+          navigate('/', { replace: true });
+        }, 420);
+        return;
+      }
+      timer = window.setTimeout(() => {
+        const framework = getFrameworkForCourseware(cw.id);
+        const clone = createCloneConversation(cw.title, framework, cw.htmlContent);
+        openPreview(clone.coursewareId, 'v1');
+        setPendingAssistantPrompt(CLONE_COURSEWARE_PROMPT);
+        toast('已创建同款课件第一版');
+        pendingEntryKeyRef.current = null;
+        setEntryLoading(null);
+        navigate('/', { replace: true });
+      }, 760);
+    });
 
     return () => {
-      window.clearTimeout(timer);
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
       if (pendingEntryKeyRef.current === pendingKey) {
         pendingEntryKeyRef.current = null;
       }
@@ -192,7 +237,17 @@ function AppContent() {
       if (e.data?.type === 'clone-courseware' && typeof e.data.coursewareId === 'number') {
         const cw = coursewares.find(c => c.id === e.data.coursewareId);
         if (!cw) return;
-        if(isVideoCloneSource(cw)){showVideoCloneNotice();return;}
+        if (isVideoCloneSource(cw)) {
+          if (!hasVideoCoursewareAccess()) { showVideoCloneNotice('no-access'); return; }
+          const resolved = resolveVideoCloneSnapshot(cw, undefined, true);
+          if (!resolved) { showVideoCloneNotice('missing-snapshot'); return; }
+          const clone = createWindowClone({ courseware: cw, ...resolved });
+          openPreview(clone.coursewareId, 'v1');
+          setPendingAssistantPrompt('');
+          toast('已基于最新已发布版本创建同款课件第 1 版');
+          navigate('/');
+          return;
+        }
         const framework = getFrameworkForCourseware(cw.id);
         const clone = createCloneConversation(cw.title, framework, cw.htmlContent);
         openPreview(clone.coursewareId, 'v1');
@@ -236,7 +291,7 @@ function AppContent() {
     return <NoPermissionPage />;
   }
 
-  const entryPage = showVideoCloneUnavailable ? <VideoCloneUnavailable onCreate={() => {
+  const entryPage = showVideoCloneUnavailable ? <VideoCloneUnavailable reason={videoCloneBlockReason || 'missing-snapshot'} onCreate={() => {
     useConversationStore.getState().setActiveConversation(null);
     closePreview();
     setPendingAssistantPrompt('');

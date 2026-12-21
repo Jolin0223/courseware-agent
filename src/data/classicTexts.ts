@@ -1,0 +1,150 @@
+import type { ClassicTextItem, TeachingContentSource } from '../types';
+
+export const CLASSIC_TEXT_CATALOG: ClassicTextItem[] = [
+  {
+    id: 'gw_009',
+    title: '甄女',
+    book: '妙笔',
+    grade: '三年级',
+    term: '秋',
+    version: '教研核准 v1（含 A09 差异校验）',
+    status: 'approved',
+    titleNotes: ['甄女：东汉末年甄逸的幼女。'],
+    lines: [
+      {
+        index: 1,
+        text: '甄逸有幼女，喜读书。',
+        translation: '甄逸有一个小女儿，很喜欢读书。',
+        notes: ['甄逸：东汉末年人。', '幼：年幼的。'],
+        pinyin: '甄：zhēn',
+      },
+      {
+        index: 2,
+        text: '诸兄谓之曰：“女子当习女工，汝读书，将焉用耶？”',
+        translation: '她的兄长们对她说：“女孩子就应该学习女红（针线活），你读书，将来有什么用呢？”',
+        notes: ['女工：女子纺织、缝纫之事。工，同“功”。', '汝：你。', '焉：哪里。'],
+      },
+      {
+        index: 3,
+        text: '女曰：“古之贤女，未有不学。”',
+        translation: '甄女说：“自古以来贤德的女子，没有不学习的。”',
+        notes: ['贤女：贤德有才的女子。'],
+        conflict: {
+          sourceA: '本地教研表 Sheet2 第 149 行',
+          textA: '女日：“古之贤女，未有不学。”',
+          sourceB: '古诗文搭子 A09（gw_009）',
+          textB: '女曰：“古之贤女，未有不学。”',
+          resolved: true,
+        },
+      },
+      {
+        index: 4,
+        text: '世间学问甚多，吾不读书，何由知之？',
+        translation: '世间的学问非常多，我不读书，从哪里知道这些学问呢？',
+        notes: ['何由：从哪里，凭什么。'],
+      },
+    ],
+  },
+  {
+    id: 'gw_009_conflict',
+    title: '甄女',
+    book: '妙笔',
+    grade: '三年级',
+    term: '秋',
+    version: '待教研确认（存在字形差异）',
+    status: 'conflict',
+    titleNotes: ['演示模式：模拟入库未核准时拦截冲突句，避免错字进入字幕与配音。'],
+    lines: [
+      {
+        index: 1,
+        text: '甄逸有幼女，喜读书。',
+        translation: '甄逸有一个小女儿，很喜欢读书。',
+        notes: ['甄逸：东汉末年人。', '幼：年幼的。'],
+        pinyin: '甄：zhēn',
+      },
+      {
+        index: 2,
+        text: '诸兄谓之曰：“女子当习女工，汝读书，将焉用耶？”',
+        translation: '她的兄长们对她说：“女孩子就应该学习女红（针线活），你读书，将来有什么用呢？”',
+        notes: ['女工：女子纺织、缝纫之事。工，同“功”。', '汝：你。', '焉：哪里。'],
+      },
+      {
+        index: 3,
+        text: '女日：“古之贤女，未有不学。”',
+        translation: '甄女说：“自古以来贤德的女子，没有不学习的。”',
+        notes: ['贤女：贤德有才的女子。'],
+        conflict: {
+          sourceA: '本地教研表 Sheet2 第 149 行',
+          textA: '女日：“古之贤女，未有不学。”',
+          sourceB: '古诗文搭子 A09（gw_009）',
+          textB: '女曰：“古之贤女，未有不学。”',
+          resolved: false,
+        },
+      },
+      {
+        index: 4,
+        text: '世间学问甚多，吾不读书，何由知之？',
+        translation: '世间的学问非常多，我不读书，从哪里知道这些学问呢？',
+        notes: ['何由：从哪里，凭什么。'],
+      },
+    ],
+  },
+  {
+    id: 'gw_056',
+    title: '静夜思',
+    book: '人教版',
+    grade: '一年级',
+    term: '下册',
+    author: '李白',
+    version: '教研核准 v1（Sheet1 第 56 行）',
+    status: 'approved',
+    titleNotes: ['静夜思：安静的夜晚产生的思绪。'],
+    lines: [
+      { index: 1, text: '床前明月光，', translation: '明亮的月光洒在床前，' },
+      { index: 2, text: '疑是地上霜。', translation: '好像地上泛起了一层白霜。', notes: ['疑：好像。'] },
+      { index: 3, text: '举头望明月，', translation: '我不禁抬起头看空中明月，', notes: ['举头：抬头。'] },
+      { index: 4, text: '低头思故乡。', translation: '不由得低头思念远方的家乡。' },
+    ],
+  },
+  {
+    id: 'gw_ye_rj',
+    title: '咏鹅',
+    book: '人教版',
+    grade: '一年级',
+    term: '上册',
+    author: '骆宾王',
+    version: '教研核准 v1',
+    status: 'approved',
+    lines: [
+      { index: 1, text: '鹅，鹅，鹅，曲项向天歌。', translation: '鹅啊，鹅啊，鹅啊，弯着脖子朝天唱着歌。', notes: ['曲项：弯着脖子。'] },
+      { index: 2, text: '白毛浮绿水，红掌拨清波。', translation: '洁白的羽毛漂浮在碧绿的河水上，红红的脚掌拨动着清澈的水波。', notes: ['浮：漂浮。'] },
+    ],
+  },
+  {
+    id: 'gw_ye_mb',
+    title: '咏鹅',
+    book: '妙笔',
+    grade: '一年级',
+    term: '秋',
+    author: '骆宾王',
+    version: '教研核准 v1（含逐字赏析注释）',
+    status: 'approved',
+    lines: [
+      { index: 1, text: '鹅，鹅，鹅，曲项向天歌。', translation: '鹅呀，弯着长脖子向着天空高歌。', notes: ['曲项：弯起脖子。'] },
+      { index: 2, text: '白毛浮绿水，红掌拨清波。', translation: '雪白的羽毛漂浮在碧绿水面上，红色脚掌轻拨清澈水波。', notes: ['清波：清澈的水波。'] },
+    ],
+  },
+];
+
+export function classicTextToSource(item: ClassicTextItem, existingId?: string): TeachingContentSource {
+  return {
+    id: existingId || `classic-${item.id}-${Date.now()}`,
+    type: 'classic-text',
+    name: `${item.book}·${item.grade}${item.term}《${item.title}》`,
+    sourceLabel: '博文古诗文',
+    summary: `${item.book} ${item.grade}${item.term} · ${item.lines.length} 句${item.status === 'conflict' ? ' · 含待确认字形差异' : ' · 已核准'}`,
+    itemCount: item.lines.length,
+    items: item.lines.map(l => l.text),
+    classicText: item,
+  };
+}

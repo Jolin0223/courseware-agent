@@ -1,10 +1,12 @@
 import WordBookPicker from './WordBookPicker';
+import ClassicTextPicker from './ClassicTextPicker';
 import CloudPagePreview from './CloudPagePreview';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
+  BookText,
   Check,
   ChevronDown,
   ChevronRight,
@@ -31,7 +33,7 @@ function CloudFolderIcon({size=18}:{size?:number}) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a3 3 0 0 1 3-3h4l3 3h5a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z"/><path d="M9 16a2 2 0 0 1-.3-4 3 3 0 0 1 5.6 0A2 2 0 0 1 14 16Z"/></svg>;
 }
 
-type PickerMode = 'question-bank' | 'word-book' | 'cloud-pages' | null;
+type PickerMode = 'question-bank' | 'word-book' | 'cloud-pages' | 'classic-text' | null;
 type DemoQuestion = TeachingQuestionItem;
 
 interface TeachingContentPickerProps {
@@ -92,6 +94,7 @@ const cloudFiles = [
 ];
 
 const menuItems = [
+  { id: 'classic-text', icon: BookText, title: '从博文古诗文选篇', description: '复用教研原文、逐句译注与通假字注音' },
   { id: 'cloud-pages', icon: CloudFolderIcon, title: '从云盘课件选页面', description: '提取指定页面的内容、风格或版式' },
   { id: 'word-book', icon: BookOpen, title: '从双语词书选词', description: '围绕所选单词生成认读、听音、拼写或口语练习' },
 ] as const;
@@ -247,7 +250,7 @@ export default function TeachingContentPicker({
   const countOverLimit = selectedCount > currentLimit;
   const confirmAction = mode === 'question-bank' ? confirmQuestions : confirmCloudPages;
 
-  const pickerFooter = mode && mode !== 'word-book' ? (
+  const pickerFooter = mode && mode !== 'word-book' && mode !== 'classic-text' ? (
     <footer className={`iteach-picker-footer iteach-picker-footer-${mode}`}>
       <div className="iteach-footer-status">
         <span className={countOverLimit ? 'is-over-limit' : ''}>已选：<b>{selectedCount}</b>{countUnit} / 最多{currentLimit}{countUnit}</span>
@@ -260,7 +263,11 @@ export default function TeachingContentPicker({
     </footer>
   ) : null;
 
-  const modal = mode === 'word-book' ? <WordBookPicker initial={editingSource?.type==='word-book'?editingSource:undefined} onCancel={closePicker} onConfirm={saveAttachment}/> : mode ? createPortal(
+  const modal = mode === 'classic-text'
+    ? <ClassicTextPicker initial={editingSource?.type === 'classic-text' ? editingSource : undefined} onCancel={closePicker} onConfirm={saveAttachment} />
+    : mode === 'word-book'
+      ? <WordBookPicker initial={editingSource?.type==='word-book'?editingSource:undefined} onCancel={closePicker} onConfirm={saveAttachment}/>
+      : mode ? createPortal(
     <div className="aug-modal-mask iteach-picker-mask" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) closePicker();
     }}>

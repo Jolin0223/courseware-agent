@@ -27,7 +27,7 @@ interface ConversationState {
   setActiveConversation: (id: string | null) => void;
   openPublishedConversation: (conversationId?: string | null, resourceId?: string | null) => { conversationId: string; coursewareId: number };
   createNewConversation: (initialPrompt?: string) => string;
-  createCloneConversation: (title: string, framework: RequirementFramework, htmlContent?: string) => { conversationId: string; coursewareId: number };
+  createCloneConversation: (title: string, framework: RequirementFramework, htmlContent?: string, videoMeta?: { isVideo?: boolean; sourceVersion?: number; fromPublished?: boolean }) => { conversationId: string; coursewareId: number };
   deleteConversation: (id: string) => void;
   renameConversation: (id: string, title: string) => void;
   togglePinConversation: (id: string) => void;
@@ -85,7 +85,7 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     return newConv.id;
   },
 
-  createCloneConversation: (title, framework, htmlContent) => {
+  createCloneConversation: (title, framework, htmlContent, videoMeta) => {
     void framework;
 
     const newConv = createEmptyConversation();
@@ -95,6 +95,9 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     const sourceTitle = title.startsWith('同款-') ? title.slice(3) : title;
     const normalizedTitle = sourceTitle.endsWith('-同款版') ? sourceTitle.slice(0, -4) : sourceTitle;
     const resultTitle = `${normalizedTitle}-同款版`;
+    const userNote = videoMeta?.isVideo && videoMeta.fromPublished && videoMeta.sourceVersion
+      ? `一键同款「${normalizedTitle}」（基于最新已发布版本 第 ${videoMeta.sourceVersion} 版）`
+      : `一键同款「${normalizedTitle}」`;
 
     newConv.title = `同款-${normalizedTitle}`;
     newConv.coursewareId = coursewareId;
@@ -102,7 +105,7 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
       {
         id: generateId(),
         role: 'user',
-        content: `一键同款「${normalizedTitle}」`,
+        content: userNote,
         type: 'text',
         timestamp: createdAt,
       },
@@ -112,9 +115,11 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
         content: {
           coursewareId,
           title: resultTitle,
-          version: 'v1.0',
+          version: videoMeta?.isVideo ? 'v1' : 'v1.0',
           htmlContent: htmlContent || fruitGardenHTML,
-          learningDataRecovery: createLearningDataRecoverySummary(getRecoveryItemsForCourseware(normalizedTitle)),
+          learningDataRecovery: videoMeta?.isVideo
+            ? undefined
+            : createLearningDataRecoverySummary(getRecoveryItemsForCourseware(normalizedTitle)),
         },
         type: 'courseware-result',
         timestamp: resultTime,

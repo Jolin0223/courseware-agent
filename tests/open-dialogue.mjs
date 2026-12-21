@@ -1,6 +1,6 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+
 const b=await chromium.launch();try{
 const p=await b.newPage({viewport:{width:1440,height:1000}});p.setDefaultTimeout(12000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.goto('http://127.0.0.1:4196/?demoEntry=discussion');
@@ -21,12 +21,12 @@ await p.locator('.nv-execution-status').filter({hasText:'已提交'}).last().wai
 assert.equal(await p.getByRole('button',{name:'确认修改',exact:true}).count(),0);
 const matrix=await p.evaluate(async()=>{
  const {replyToDialogue}=await import('/src/components/NextVersion/dialogueReply.ts');
- const {dialogueExamples}=await import('/src/components/NextVersion/dialogueExamples.ts');
+ const {dialogueExamples}=await import('/tests/dialogue-cases.ts');
  const {useVideoCoursewareStore}=await import('/src/store/videoCoursewareStore.ts');
  const project=Object.values(useVideoCoursewareStore.getState().projects).at(-1);
  return dialogueExamples.map(([group,q])=>{const r=replyToDialogue(q,undefined,project,[]);return {group,q,kind:r.kind,text:r.text,rows:r.rows?.length,confirmation:!!r.confirmation}});
 });assert.equal(matrix.length,51);
-assert.ok(matrix.every(x=>x.text.length>10));writeFileSync('docs/reviews/20261203-open-dialogue/cases.json',JSON.stringify(matrix,null,2));
+assert.ok(matrix.every(x=>x.text.length>10));
 await p.goto('http://127.0.0.1:4196/');await p.getByRole('button',{name:'视频互动课件',exact:true}).click();
 await p.getByRole('button',{name:/工作模式/}).click();await p.getByRole('menuitemradio',{name:'对话模式'}).click();
 await send('我想做一个讲解颜色单词的课件，适合大班的');

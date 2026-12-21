@@ -345,7 +345,7 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
 
   // The existing teacher-tool adapter belongs to the video lesson runtime.
   const supportsTeacherTools = videoProject?.workflowVersion === 5 && videoProject.fixtureId === 'wukong';
-  const teacherSettingsBusy = Boolean(videoProject && (videoProject.phase !== 'ready' || videoProject.courseDraft || Object.values(videoProject.sceneRevisions || {}).some(revision => revision.status === 'generating')));
+  const teacherSettingsBusy = Boolean(videoProject && (videoProject.phase !== 'ready' || videoProject.courseDraft?.status === 'generating' || Object.values(videoProject.sceneRevisions || {}).some(revision => revision.status === 'generating')));
   const canEditTeacherSettings = supportsTeacherTools && selectedVersion === latestVersion?.version && !isRemovedVersion;
   const openTeacherSettings = () => {
     if (!canEditTeacherSettings || teacherSettingsBusy || !videoProject) return;
@@ -360,12 +360,12 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
       toast('课件版本已变化，请重新打开课件设置');
       return;
     }
-    if (current.phase !== 'ready' || current.courseDraft || Object.values(current.sceneRevisions || {}).some(revision => revision.status === 'generating')) {
-      toast('请先完成当前修改，再保存课件设置');
+    if (current.phase !== 'ready' || current.courseDraft?.status === 'generating' || Object.values(current.sceneRevisions || {}).some(revision => revision.status === 'generating')) {
+      toast('课件正在生成或修改中，请完成后再修改设置');
       return;
     }
     if (showSceneNavigation === (current.composition.showSceneNavigation !== false)) return;
-    finishVideoProject(current.id, { ...current.composition, showSceneNavigation }, `${showSceneNavigation ? '显示' : '隐藏'}教师工具，保存为新版本。`);
+    finishVideoProject(current.id, { ...current.composition, showSceneNavigation }, `${showSceneNavigation ? '显示' : '隐藏'}教师工具，保存为新版本。`, undefined, true);
     setCoursewareSettingsVersion(null);
     toast('课件设置已保存为新版本');
   };
@@ -1060,7 +1060,7 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
                   : !canEditTeacherSettings
                     ? '历史版本仅支持查看，请切换到最新版本修改设置'
                     : teacherSettingsBusy
-                      ? '请先完成或放弃当前修改'
+                      ? '课件正在生成或修改中，请完成后再修改设置'
                       : '课件设置',
               )}
             </div>

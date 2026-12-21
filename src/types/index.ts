@@ -47,7 +47,35 @@ export type MessageType =
   | 'voice-capability-confirmation'
   | 'analyzing';
 
-export type TeachingContentSourceType = 'question-bank' | 'word-book' | 'cloud-pages';
+export type TeachingContentSourceType = 'question-bank' | 'word-book' | 'cloud-pages' | 'classic-text';
+
+export interface ClassicTextLine {
+  index: number;
+  text: string;
+  translation?: string;
+  notes?: string[];
+  pinyin?: string;
+  conflict?: {
+    sourceA: string;
+    textA: string;
+    sourceB: string;
+    textB: string;
+    resolved?: boolean;
+  };
+}
+
+export interface ClassicTextItem {
+  id: string;
+  title: string;
+  book: string;
+  grade: string;
+  term: string;
+  author?: string;
+  version: string;
+  status: 'approved' | 'conflict';
+  lines: ClassicTextLine[];
+  titleNotes?: string[];
+}
 
 export interface TeachingQuestionItem {
   id: string;
@@ -96,6 +124,7 @@ export interface TeachingContentSource {
   cloudScope?: 'group' | 'school' | 'personal';
   cloudFileId?: string;
   unit?: string;
+  classicText?: ClassicTextItem;
 }
 
 export type CarriedMaterialType = 'image' | 'document' | TeachingContentSourceType;

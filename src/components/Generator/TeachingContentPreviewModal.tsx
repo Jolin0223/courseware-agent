@@ -1,7 +1,7 @@
 import CloudPagePreview from './CloudPagePreview';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpenText, Check, ChevronDown, ChevronUp, Database, Pause, Play, Plus, Presentation, Trash2, Video, X } from 'lucide-react';
+import { BookOpenText, BookText, Check, ChevronDown, ChevronUp, Database, Pause, Play, Plus, Presentation, Trash2, Video, X } from 'lucide-react';
 import type {
   TeachingCloudPageItem,
   TeachingContentSource,
@@ -105,6 +105,7 @@ export default function TeachingContentPreviewModal({
     if (!source) return [];
     if (source.type === 'question-bank') return getQuestionItems(source);
     if (source.type === 'word-book') return getWordItems(source);
+    if (source.type === 'classic-text') return source.classicText?.lines || [];
     return getPageItems(source);
   }, [source]);
 
@@ -121,10 +122,10 @@ export default function TeachingContentPreviewModal({
 
   if (!attachment || !source) return null;
 
-  const SourceIcon = source.type === 'question-bank' ? Database : source.type === 'word-book' ? BookOpenText : Presentation;
-  const title = source.type === 'question-bank' ? '已选题目' : source.type === 'word-book' ? '已选单词' : '已选课件页面';
-  const addLabel = source.type === 'question-bank' ? '继续添加题目' : source.type === 'word-book' ? '继续添加单词' : '继续添加页面';
-  const countUnit = source.type === 'question-bank' ? '题' : source.type === 'word-book' ? '个单词' : '页';
+  const SourceIcon = source.type === 'question-bank' ? Database : source.type === 'word-book' ? BookOpenText : source.type === 'classic-text' ? BookText : Presentation;
+  const title = source.type === 'question-bank' ? '已选题目' : source.type === 'word-book' ? '已选单词' : source.type === 'classic-text' ? '已选古诗文底本' : '已选课件页面';
+  const addLabel = source.type === 'question-bank' ? '继续添加题目' : source.type === 'word-book' ? '继续添加单词' : source.type === 'classic-text' ? '保留当前底本' : '继续添加页面';
+  const countUnit = source.type === 'question-bank' ? '题' : source.type === 'word-book' ? '个单词' : source.type === 'classic-text' ? '句' : '页';
 
   const removeItems = (itemIds: Set<string | number>) => {
     if (readOnly || !onChange || !onRemove) return;
@@ -150,7 +151,9 @@ export default function TeachingContentPreviewModal({
     ? (items as TeachingQuestionItem[]).map(item => item.id)
     : source.type === 'word-book'
       ? (items as TeachingWordItem[]).map(item => item.id)
-      : (items as TeachingCloudPageItem[]).map(item => item.pageNumber);
+      : source.type === 'classic-text'
+        ? []
+        : (items as TeachingCloudPageItem[]).map(item => item.pageNumber);
   const allItemsSelected = itemIds.length > 0 && itemIds.every(itemId => selectedItemIds.has(itemId));
   const pageItems = source.type === 'cloud-pages' ? items as TeachingCloudPageItem[] : [];
   const selectionHint = source.type === 'question-bank'
@@ -204,7 +207,7 @@ export default function TeachingContentPreviewModal({
         </header>
 
         <div className={`aug-content-preview-body aug-content-preview-${source.type}`}>
-          {!readOnly && <div className="aug-preview-selection-toolbar">
+          {!readOnly && source.type !== 'classic-text' && <div className="aug-preview-selection-toolbar">
             <span>{selectionHint}</span>
             <div>
               <button type="button" className="aug-preview-select-all" onClick={() => setSelectedItemIds(allItemsSelected ? new Set() : new Set(itemIds))}>{allItemsSelected ? '取消全选' : '全选'}</button>
@@ -267,6 +270,24 @@ export default function TeachingContentPreviewModal({
             </article>
             );
           })}</div>}
+
+          {source.type === 'classic-text' && source.classicText && (
+            <div style={{ padding: '4px 0' }}>
+              <div style={{ fontSize: 13, color: '#475569', marginBottom: 12 }}>
+                <b>{source.classicText.book} · {source.classicText.grade}{source.classicText.term}《{source.classicText.title}》</b> ｜ {source.classicText.version}
+              </div>
+              {source.classicText.lines.map(line => (
+                <article key={line.index} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 12px', marginBottom: 10, background: '#fff' }}>
+                  <div style={{ fontSize: 12, color: '#0d7463', fontWeight: 700, marginBottom: 4 }}>
+                    第 {line.index} 句 {line.pinyin ? <span style={{ marginLeft: 8, color: '#7c3aed', fontWeight: 500 }}>注音：{line.pinyin}</span> : null}
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: '#0f172a' }}>{line.text}</div>
+                  {line.translation && <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}><b>译文：</b>{line.translation}</div>}
+                  {line.notes?.length ? <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}><b>注释：</b>{line.notes.join('　')}</div> : null}
+                </article>
+              ))}
+            </div>
+          )}
 
           {source.type === 'cloud-pages' && <>
             <div className="aug-preview-page-grid">{pageItems.map(page => {

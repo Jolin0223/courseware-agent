@@ -1,6 +1,5 @@
 import { useReviewDrafts } from '../NextVersion/reviewState';
 import { useDialogueStream, interruptDialogue } from '../NextVersion/dialogueStream';
-import DialogueExamples from '../NextVersion/DialogueExamplePicker';
 import { HANDOFF, useNextVersion, type ComposerHandoff } from '../NextVersion/state';
 import '../NextVersion/nextVersion.css';
 import { RESTORE_FAILED_EDIT, type RestoreEditDetail } from '../VideoCourseware/restoreFailedEdit';
@@ -30,6 +29,8 @@ import type { EditMessageDisplay, GenerationPreferences, UploadedAttachment } fr
 import { buildPreviewAnnotationPrompt, type PreviewAnnotationBatch } from '../../types/previewAnnotation';
 import HtmlTypeBadge from '../common/HtmlTypeBadge';
 import TeachingContentPicker from './TeachingContentPicker';
+import RoleIpPicker from './RoleIpPicker';
+import { getIpRoleById, IP_STAGE_LABELS, type IpRoleSpec, type IpStage } from '../../data/videoCourseware/ipRoles';
 import TeachingContentPreviewModal from './TeachingContentPreviewModal';
 import TeachingContentSummaryCard from './TeachingContentSummaryCard';
 import GenerationPreferencePicker from './GenerationPreferencePicker';
@@ -120,7 +121,18 @@ const getTeachingUsageGuidance = (
   const hasQuestions = sourceTypes.has('question-bank');
   const hasWords = sourceTypes.has('word-book');
   const hasCloudPages = sourceTypes.has('cloud-pages');
-  const typeCount = Number(hasQuestions) + Number(hasWords) + Number(hasCloudPages);
+  const hasClassic = sourceTypes.has('classic-text');
+  const typeCount = Number(hasQuestions) + Number(hasWords) + Number(hasCloudPages) + Number(hasClassic);
+
+  if (hasClassic && typeCount === 1) {
+    return {
+      placeholder: '请说明所选古诗文的教学环节，如逐句精讲、通假字辨析与背诵闯关',
+      suggestions: [
+        { label: '逐句精讲', text: '按核准原文逐句精讲，突出通假字与重点字词释义' },
+        { label: '朗读闯关', text: '先带读核准原文，再围绕字义和句意设计互动闯关' },
+      ],
+    };
+  }
 
   if (typeCount > 1) {
     if (isRevision) {
@@ -492,6 +504,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const [isFocused, setIsFocused] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
   const [teachingAttachments, setTeachingAttachments] = useState<UploadedAttachment[]>([]);
+  const [selectedIpRole, setSelectedIpRole] = useState<{ roleId: IpRoleSpec['id']; stage: IpStage } | null>(null);
   const [previewTeachingAttachmentId, setPreviewTeachingAttachmentId] = useState<string | null>(null);
   const [editingTeachingAttachment, setEditingTeachingAttachment] = useState<UploadedAttachment | null>(null);
   const [generationPreferences, setGenerationPreferences] = useState<GenerationPreferences>({
@@ -579,7 +592,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       if (d.conversationId !== currentConversationId || disabled) return;
       if (d.projectId && (currentVideo?.id !== d.projectId || currentVideo.revision !== d.baseVersion)) { toast('课件版本已更新，请基于新版重新确认'); return; }
       const nonEmptyScenes = Object.keys(sceneEdits).some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
-      const hasInputDraft = Boolean((!discussing && text.trim()) || attachedFiles.length || teachingAttachments.length || nonEmptyScenes || annotationBatch?.annotations.length);
+      const hasInputDraft = Boolean(text.trim() || attachedFiles.length || teachingAttachments.length || nonEmptyScenes || annotationBatch?.annotations.length);
       if (d.send && hasInputDraft) {
         if (!currentVideo) toast('输入框还有未发送内容，请先处理，或点击「继续编辑」合并后再发送');
         else if (d.source === 'dialogue') toast('输入框还有未发送修改草稿，请先处理，或点击「继续编辑」合并后再发送');
@@ -604,13 +617,13 @@ const ChatInput: React.FC<ChatInputProps> = ({
         const summaryPrefix = d.source === 'dialogue'
           ? '请按以下确认内容修改，未列出的场景保持不变：\n'
           : '请按以下审查建议修改，未列出的场景保持不变：\n';
-        onSend(summaryPrefix+entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`).join('\n'), attachments, {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries,sceneEditCount:entries.length,sceneEditIds:entries.map(e=>e.sceneId),sceneEditRequests:d.edits});
+        const bodyLines = [
+          ...entries.map(e=>`场景「${e.sceneTitle}」：${e.instruction}`),
+          ...(d.text?.trim() ? [`整课补充要求：${d.text.trim()}`] : []),
+        ];
+        if (!bodyLines.length) return;
+        onSend(summaryPrefix+bodyLines.join('\n'), attachments, {contentFormat:'video',interactionMode:'generate'}, {sceneEdits:entries.length?entries:undefined,sceneEditCount:entries.length||undefined,sceneEditIds:entries.length?entries.map(e=>e.sceneId):undefined,sceneEditRequests:d.edits});
       } else {
-        if (discussing && text.trim() && d.edits && !d.text) {
-          // Clear unsubmitted chat question when switching to scene modification mode to avoid sending a question as a whole-course edit.
-          setText('');
-          onTextChange?.('');
-        }
         if (d.text) { const next = text.includes(d.text) ? text : [text,d.text].filter(Boolean).join('\n\n'); setText(next); onTextChange?.(next); }
         if (d.sceneImages) {
           const merged = {...sceneEditImages};
@@ -789,18 +802,38 @@ const ChatInput: React.FC<ChatInputProps> = ({
           if (!src) return '';
           if (src.type === 'cloud-pages') return `参考云盘课件「${src.name}」（${src.summary}）`;
           if (src.type === 'word-book') return `参考双语词书「${src.name}」（${src.items?.join('、') || src.summary}）`;
+          if (src.type === 'classic-text') return `参考博文古诗文「${src.name}」（${src.summary}）`;
           return `参考教学内容「${src.name}」`;
         }).filter(Boolean)
       : [];
-    if (!discussing && !centered && currentVideo && teachingAttachments.length > 0 && !trimmed && !sceneEditLines.length && !annotationPrompt) {
-      toast('请说明所选教学内容在本次修改中的用途或目标场景');
+    if (!discussing && !centered && teachingAttachments.length > 0 && !trimmed && !sceneEditLines.length && !annotationPrompt) {
+      toast(currentVideo ? '请说明所选教学内容在本次修改中的用途或目标场景' : '请说明所选教学内容在本次修改中的用途');
       textareaRef.current?.focus();
       return;
     }
+    if (!discussing && centered && teachingAttachments.length > 0 && !trimmed) {
+      const hasCloudPages = teachingAttachments.some(item => item.teachingSource?.type === 'cloud-pages');
+      const hasClassicText = teachingAttachments.some(item => item.teachingSource?.type === 'classic-text');
+      if (effectiveFormat === 'video') {
+        toast('请说明所选教学内容的用途或课件要求');
+        textareaRef.current?.focus();
+        return;
+      }
+      if (!hasCloudPages && !hasClassicText) {
+        toast('请说明所选单词的教学用途或练习形式');
+        textareaRef.current?.focus();
+        return;
+      }
+    }
+    const chosenRole = !discussing && selectedIpRole ? getIpRoleById(selectedIpRole.roleId) : undefined;
+    const ipRoleLine = chosenRole && !trimmed.includes(chosenRole.name)
+      ? `指定授课角色IP：${chosenRole.name}（${IP_STAGE_LABELS[selectedIpRole!.stage]}学段）`
+      : '';
     const requestText = [
       annotationPrompt,
       sceneEditPrompt,
       trimmed ? (annotationPrompt || sceneEditPrompt ? `直接描述的修改要求：${trimmed}` : trimmed) : '',
+      ipRoleLine,
       teachingContextLines.length ? `本次修改关联教学内容：${teachingContextLines.join('；')}` : '',
     ].filter(Boolean).join('\n\n');
     if ((!requestText && readyAttachments.length === 0) || disabled) return;
@@ -831,6 +864,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     onTextChange?.('');
     setAttachedFiles([]);
     setTeachingAttachments([]);
+    setSelectedIpRole(null);
     if (!discussing) {setSceneEdits({}); setSceneEditImages({}); setScenePickerOpen(false);}
     setGenerationPreferences({
       visualStyleMode: 'smart',
@@ -841,7 +875,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       htmlModelId: 'gemini-3.1-pro',
       imageModelId: 'jimeng-5.0',
     });
-  }, [centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
+  }, [centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, selectedIpRole, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
 
   const applyHomepagePromptChip = useCallback((prompt: string, demoFixture?: 'wukong') => {
     const example = demoFixture === 'wukong' || prompt === VIDEO_EXAMPLE_PROMPT;
@@ -1684,6 +1718,14 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 }}
               />
 
+              {(centered ? effectiveFormat === 'video' : Boolean(currentVideo)) && (
+                <RoleIpPicker
+                  disabled={disabled}
+                  selected={selectedIpRole}
+                  onSelect={setSelectedIpRole}
+                />
+              )}
+
               {!(centered ? format === 'video' && videoAccessStatus !== 'denied' : Boolean(currentVideo || isDiscussionChat)) && <><span className="aug-toolbar-divider" />
               <GenerationPreferencePicker
                 voiceLabel={(centered ? effectiveFormat === 'video' : Boolean(currentVideo)) ? '旁白音色' : '课件音色'}
@@ -1785,7 +1827,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
           </div>
         </div>
 
-        {discussing && <DialogueExamples key={`${currentConversationId || 'new'}-${Boolean(currentVideo)}`} hasProject={Boolean(currentVideo)} disabled={Boolean(disabled || dialogueStreaming)} onSelect={value=>{setText(value);onTextChange?.(value);textareaRef.current?.focus();}} />}
         {shouldShowHomepagePromptChips && !discussing && (
           <div className="agent-home-prompt-row" style={styles.homepagePromptRow}>
             <span className="agent-home-prompt-label" style={styles.homepagePromptLabel}>试试这些</span>

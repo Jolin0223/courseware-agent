@@ -1,4 +1,4 @@
-import {scheduleReview} from '../NextVersion/reviewState';
+import {scheduleReview, carryReviewToSettingsVersion} from '../NextVersion/reviewState';
 import { enqueueScene, sceneGenerationIssues } from '../../data/videoCourseware/sceneJobs';
 import { advanceSceneRevisions } from './sceneRevisionActions';
 import { advanceCourseDraft } from './courseDraftActions';
@@ -14,6 +14,7 @@ import { wukongFixture } from '../../data/videoCourseware/fixtures';
 import { defaultPlayback } from '../../data/videoCourseware/model';
 import { createFixture } from '../../data/videoCourseware/fixtures';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
+import { matchIpRoleByAlias, type IpStage } from '../../data/videoCourseware/ipRoles';
 import { useConversationStore } from '../../store/conversationStore';
 import { useCoursewareStore } from '../../store/coursewareStore';
 import { useUIStore } from '../../store/uiStore';
@@ -86,7 +87,17 @@ export function confirmVideoPlan(id:string):boolean{
 }
 export function startVideoProject(conversationId:string,request:string,attachments:UploadedAttachment[],preferences:GenerationPreferences){
  const fixture=createFixture(request,attachments,preferences),id=`video-${conversationId}`;
- const project:VideoProject={id,conversationId,coursewareId:Date.now(),fixtureId:fixture.id,title:fixture.title,request,subject:fixture.subject,grade:fixture.grade,attachments,framework:fixture.framework,preferences,videoUse:'关键环节',speakers:fixture.speakers.map(s=>({...s,voiceName:s.role==='narrator'&&preferences.voiceName?preferences.voiceName:s.voiceName,voiceId:s.role==='narrator'?preferences.voiceId:undefined,voiceLanguage:s.role==='narrator'?preferences.voiceLanguage:undefined})),chapters:makeOutline(fixture.segments),segments:fixture.segments.map(s=>({...s,content:initialSceneContent(s,fixture.id)})),assets:fixture.assets,phase:'planning',workflowVersion:5,readyAssetIds:[],composition:{...defaultPlayback,overlays:{},assetOverrides:{}},revision:0,resultMessages:[]};
+ const matchedIp=matchIpRoleByAlias(request);
+ const ipStage:IpStage|undefined=matchedIp?(request.includes('幼儿')?'preschool':request.includes('小高')?'upper':request.includes('小低')?'lower':matchedIp.defaultStage):undefined;
+ const ipSpeakerIndex=matchedIp?(Math.max(0,fixture.speakers.findIndex(s=>s.role!=='narrator'))):-1;
+ const speakers=fixture.speakers.map((s,idx)=>{
+  if(matchedIp&&ipStage&&idx===ipSpeakerIndex){
+   return {...s,name:matchedIp.name,ipRoleId:matchedIp.id,ipStage,voiceName:matchedIp.voiceStatus==='ready'?s.voiceName:'官方声音待就绪（可先选临时声）',voiceId:matchedIp.voiceStatus==='ready'?s.voiceId:undefined};
+  }
+  return {...s,voiceName:s.role==='narrator'&&preferences.voiceName?preferences.voiceName:s.voiceName,voiceId:s.role==='narrator'?preferences.voiceId:undefined,voiceLanguage:s.role==='narrator'?preferences.voiceLanguage:undefined};
+ });
+ const ipBindings=matchedIp&&ipStage?[{ipRoleId:matchedIp.id,stage:ipStage,tempVoice:matchedIp.voiceStatus!=='ready'}]:undefined;
+ const project:VideoProject={id,conversationId,coursewareId:Date.now(),fixtureId:fixture.id,title:fixture.title,request,subject:fixture.subject,grade:fixture.grade,attachments,framework:fixture.framework,preferences,videoUse:'关键环节',speakers,ipBindings,chapters:makeOutline(fixture.segments),segments:fixture.segments.map(s=>({...s,content:initialSceneContent(s,fixture.id)})),assets:fixture.assets,phase:'planning',workflowVersion:5,readyAssetIds:[],composition:{...defaultPlayback,overlays:{},assetOverrides:{}},revision:0,resultMessages:[]};
  useVideoCoursewareStore.getState().put(project);
  useConversationStore.getState().addUserMessage(conversationId,{text:request,attachments,generationPreferences:preferences});
  useConversationStore.getState().addAssistantMessage(conversationId,{videoProjectId:id,stage:'plan'},'video-courseware-workflow');
@@ -99,18 +110,18 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
   theme:'wukong' as const,
   scenes:project.segments.map(scene=>({id:scene.id,title:scene.title})),
   chapters:project.chapters?.map(chapter=>({title:chapter.title,sceneIds:chapter.segmentIds}))||[],
-  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',
+  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:true,
  }:undefined;
  return buildCoursewareShellHTML(project.workflowVersion===5?`${url}&hostNav=1`:url,{type:'wukong-studio-config',composition:runtimeSettings(project,composition)},navigation,'wukong-studio-pause');
 }
 function coursewareFor(p:VideoProject,html:string):Courseware{return {id:p.coursewareId,title:p.title,subject:p.subject,grade:p.grade,type:'视频互动课件',author:'我',publishTime:new Date().toLocaleString('sv-SE'),views:0,favorites:0,likes:0,isOwn:true,isPublished:false,resourceScope:'personal',videoProjectId:p.id,thumbnail:p.assets.find(a=>a.id==='cover')?.url,htmlContent:html};}
-export function finishVideoProject(id:string,composition?:PlaybackSettings,note?:string,sourceMessageId?:string){
+export function finishVideoProject(id:string,composition?:PlaybackSettings,note?:string,sourceMessageId?:string,settingsOnly?:boolean){
  const store=useVideoCoursewareStore.getState(),p=store.projects[id],next={...p,composition:composition||p.composition};
  const html=buildVideoLessonHTML(next);if(!html){store.update(id,{phase:'failed',error:'场景方案已保存。当前演示尚未接入本课的页面生成服务，无法交付完整课件。'});return;}
- const version=p.revision+1,time=new Date().toISOString(),messageId=`${id}-result-${version}`;
+ const prevVersion=p.revision,version=p.revision+1,time=new Date().toISOString(),messageId=`${id}-result-${version}`;
  const result:CoursewareResult={coursewareId:p.coursewareId,title:p.title,version:`v${version}`,htmlContent:html,thumbnail:p.assets.find(a=>a.id==='cover')?.url,generationPreferences:p.preferences,videoProjectId:p.id};
- store.update(id,{phase:'ready',job:undefined,composition:next.composition,revision:version,resultMessages:[...p.resultMessages,{sourceMessageId,id:messageId,html,version,time,snapshot:{assets:p.assets,segments:p.segments,speakers:p.speakers,shots:p.shots,readyAssetIds:p.readyAssetIds,chapters:p.chapters,readySceneIds:p.readySceneIds,readyPageIds:p.readyPageIds},composition:next.composition,order:(p.workflowEvents?.length||0)+p.resultMessages.length}],pendingEdit:undefined,pendingEditAttachments:undefined});
- scheduleReview(store.projects[id]);
+ store.update(id,{phase:'ready',job:undefined,composition:next.composition,revision:version,resultMessages:[...p.resultMessages,{sourceMessageId,settingsOnly,id:messageId,html,version,time,snapshot:{assets:p.assets,segments:p.segments,speakers:p.speakers,shots:p.shots,readyAssetIds:p.readyAssetIds,chapters:p.chapters,readySceneIds:p.readySceneIds,readyPageIds:p.readyPageIds},composition:next.composition,order:(p.workflowEvents?.length||0)+p.resultMessages.length}],pendingEdit:undefined,pendingEditAttachments:undefined});
+ if(settingsOnly)carryReviewToSettingsVersion(store.projects[id],prevVersion,version);else scheduleReview(store.projects[id]);
  if(note)useConversationStore.getState().addUserMessage(p.conversationId,note);
  const cw=useCoursewareStore.getState();if(cw.coursewares.some(c=>c.id===p.coursewareId))cw.updateCourseware(p.coursewareId,coursewareFor(p,html));else cw.addCourseware(coursewareFor(p,html));
  useConversationStore.getState().addAssistantMessage(p.conversationId,result,'courseware-result');

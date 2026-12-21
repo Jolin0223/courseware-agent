@@ -2207,7 +2207,7 @@ function AssistantMessage({
             learningDataReportCapability={learningDataReportCapability}
           />
         </div>
-      </div>{result.videoProjectId && <div style={styles.messageAssistant} className="nv-review-message"><AIAvatar/><div style={styles.assistantContent}><VideoReviewMessage projectId={result.videoProjectId} version={versionNum}/></div></div>}</>
+      </div>{result.videoProjectId && <VideoReviewMessage projectId={result.videoProjectId} version={versionNum} renderShell={card => <div style={styles.messageAssistant} className="nv-review-message"><AIAvatar/><div style={styles.assistantContent}>{card}</div></div>}/>}</>
     );
   }
 

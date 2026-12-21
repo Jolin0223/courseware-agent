@@ -1,5 +1,5 @@
-.aug-add-content { position: relative; }
-.aug-add-trigger { height: 36px; padding: 0 10px; border: 1px solid #D7E2EC; border-radius: 9px; background: #FFF; color: #475569; display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 3px rgba(37, 74, 120, .025); transition: border-color .15s, background .15s, color .15s, box-shadow .15s; }
+.aug-add-content { position: relative; flex-shrink: 0; }
+.aug-add-trigger { height: 36px; padding: 0 9px; border: 1px solid #D7E2EC; border-radius: 9px; background: #FFF; color: #475569; display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; cursor: pointer; box-shadow: 0 1px 3px rgba(37, 74, 120, .025); transition: border-color .15s, background .15s, color .15s, box-shadow .15s; }
 .aug-add-trigger:hover, .aug-add-trigger[aria-expanded="true"] { border-color: #BFD7EA; background: #F8FBFD; color: var(--agent-primary-text); box-shadow: 0 5px 14px rgba(37, 74, 120, .07); }
 .aug-add-trigger.is-selected { border-color: #9CCCF2; background: #EFF9FF; color: #0A6FD8; box-shadow: 0 0 0 1px rgba(2, 116, 252, .08); }
 .aug-add-trigger.is-selected .aug-add-trigger-icon { border-color: #1487E8; background: #DFF3FF; color: #0878D6; }

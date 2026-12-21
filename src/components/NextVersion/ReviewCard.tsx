@@ -6,14 +6,25 @@ import {useVideoCoursewareStore} from '../../store/videoCoursewareStore';
 import {handoff,type ComposerHandoff} from './state';
 import toast from '../../utils/toast';
 import {reviewSuggestions,pictureUrl} from './reviewSuggestions';
-import {useReports,useReviewDrafts,scheduleReview,recommended} from './reviewState';
+import {autoReviewEnabled,useReports,useReviewDrafts,scheduleReview,recommended} from './reviewState';
 import './ReviewCard.css';
-export function VideoReviewMessage({projectId,version}:{projectId:string;version:number}){
+export function VideoReviewMessage({
+ projectId,
+ version,
+ renderShell,
+}:{
+ projectId:string;
+ version:number;
+ renderShell?:(card:React.ReactNode)=>React.ReactNode;
+}){
  const current=useVideoCoursewareStore(s=>s.projects[projectId]);
- if(!current||current.workflowVersion!==5)return null;
+ const report=useReports(s=>s.reports[`${projectId}:${version}`]);
+ if(!autoReviewEnabled||!current||current.workflowVersion!==5)return null;
  const result=current.resultMessages.find(r=>r.version===version);
+ if(!report && ((current.clonedFrom && version===1) || result?.settingsOnly))return null;
  const project=result?.snapshot?{...current,...result.snapshot}:current;
- return <ReviewCard key={`${project.id}:${version}`} project={project} version={version}/>;
+ const card=<ReviewCard key={`${project.id}:${version}`} project={project} version={version}/>;
+ return renderShell ? <>{renderShell(card)}</> : card;
 }
 export default function ReviewCard({project,version}:{project:VideoProject;version:number}){
  const current=useVideoCoursewareStore(s=>s.projects[project.id]);
@@ -34,7 +45,8 @@ export default function ReviewCard({project,version}:{project:VideoProject;versi
  const selected=items.filter(i=>report.selected.includes(i.id));
  const overlap=selected.filter(i=>draft?.sceneIds.includes(i.sceneId)||current.courseDraft?.sceneIds.includes(i.sceneId));
  const hasDraft=draft?.hasContent||Boolean(current.courseDraft);
- const readOnly=stale||busy||report.submitted||report.status!=='ready';
+ const activeSubmitted=Boolean(report.submitted&&(busy||stale));
+ const readOnly=stale||busy||activeSubmitted||report.status!=='ready';
  const checking=report.status==='checking';
  const transfer=(send:boolean,confirmed=false)=>{
   if(readOnly||!selected.length)return;
@@ -51,7 +63,7 @@ export default function ReviewCard({project,version}:{project:VideoProject;versi
    toast(send?'修改已发送，新版完成后复核':'已合并填入，保留你的原有修改');
   }
  };
- const summary=stale?'历史报告，查看新版检查结果':busy?'修改处理中，旧版建议已暂停':report.submitted?'修改已发送，等待新版复核':checking?'正在检查课件':report.status==='limited'?'检查证据不足，暂不能给出结论':pending.length?`${pending.length} 处待复核${items.length?`，${items.length} 处建议`:''}`:`检查完成，有 ${items.length} 处建议${report.deferred&&!expanded?' · 已暂缓':''}`;
+ const summary=stale?'历史报告，查看新版检查结果':busy?'修改处理中，旧版建议已暂停':activeSubmitted?'修改已发送，等待新版复核':checking?'正在检查课件':report.status==='limited'?'检查证据不足，暂不能给出结论':pending.length?`${pending.length} 处待复核${items.length?`，${items.length} 处建议`:''}`:`检查完成，有 ${items.length} 处建议${report.deferred&&!expanded?' · 已暂缓':''}`;
  const groups=[{title:'影响理解与操作',items:items.filter(i=>recommended(i.id))},{title:'画面与表达优化',items:items.filter(i=>!recommended(i.id))}];
  return <section className="nv-review" data-review-key={key} data-expanded={expanded} aria-label={`第 ${version} 版自动审查`}>
   <header>
@@ -79,7 +91,7 @@ export default function ReviewCard({project,version}:{project:VideoProject;versi
       </div>)}
      </div>)}
     </>}
-    {!stale&&!report.submitted&&items.length>0&&<footer>
+    {!stale&&!activeSubmitted&&items.length>0&&<footer>
      {hasDraft&&<p className="nv-review-note">你已有修改草稿，可将建议填入后一起编辑。</p>}
      {merge&&<div className="nv-review-merge" role="alert"><strong>所选场景已有你的修改</strong><p>合并后保留原文，并追加所选建议。请检查两者是否冲突。</p><button className="vc-btn" onClick={()=>setMerge(false)}>返回</button><button className="vc-btn primary" onClick={()=>transfer(false,true)}>合并填入</button></div>}
      <div className="nv-review-footer-actions"><button className="vc-text-btn" onClick={()=>{save(key,{...report,deferred:true});setExpanded(false);setMerge(false);}}>稍后看</button><button className="vc-btn" disabled={Boolean(readOnly)||!selected.length} onClick={()=>transfer(false)}>填入场景修改</button><button className="vc-btn primary" disabled={Boolean(readOnly)||!selected.length||hasDraft} onClick={()=>transfer(true)}>确认并发送修改（{selected.length}）</button></div>

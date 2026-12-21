@@ -667,7 +667,9 @@ applyStudioConfig(studioConfig);
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return;
  if(e.data?.type==='wukong-studio-pause'||e.data?.type==='pause-video-courseware'){document.querySelectorAll('video,audio').forEach(v=>v.pause());pauseCues();stopAudio();stopEffect();tapAudio.pause();return;}
- if(e.data?.type==='wukong-studio-navigate'&&typeof e.data.sceneId==='string'&&availableSceneOrder().includes(e.data.sceneId)){enterPlannedScene(e.data.sceneId);syncSceneNav();return;}
+ if(e.data?.type==='wukong-studio-toggle-play'){const vids=Array.from(document.querySelectorAll('video')).filter(v=>v.offsetParent!==null&&v.getAttribute('src'));if(vids.length){const v=vids[0];if(v.paused)v.play().catch(()=>{});else v.pause();}return;}
+ if(e.data?.type==='wukong-studio-mute-narration'){const m=Boolean(e.data.muted);document.querySelectorAll('audio').forEach(a=>{a.muted=m;});return;}
+ if(e.data?.type==='wukong-studio-navigate'&&typeof e.data.sceneId==='string'&&availableSceneOrder().includes(e.data.sceneId)){if(e.data.reset){document.querySelectorAll('video,audio').forEach(v=>{v.pause();try{v.currentTime=0;}catch{}});}enterPlannedScene(e.data.sceneId);syncSceneNav();return;}
  if(e.data?.type!=='wukong-studio-config')return;
  if(e.data.composition&&typeof e.data.composition==='object')applyStudioConfig(e.data.composition);
 });

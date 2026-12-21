@@ -1,15 +1,15 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
-import {writeFileSync,mkdirSync} from 'node:fs';
-const out='docs/reviews/20261203-open-dialogue/examples';mkdirSync(out,{recursive:true});
+
+
 const b=await chromium.launch();
 try{
  const p=await b.newPage({viewport:{width:1440,height:1000}});p.setDefaultTimeout(12000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto('http://127.0.0.1:4196/?demoEntry=discussion');
+ await p.goto('http://127.0.0.1:4196/?demoEntry=discussion&demoCorpus=51');
  await p.getByRole('textbox',{name:'对话内容'}).waitFor();
  const matrix=await p.evaluate(async()=>{
   const {replyToDialogue:answer}=await import('/src/components/NextVersion/dialogueReply.ts');
-  const {dialogueExamples}=await import('/src/components/NextVersion/dialogueExamples.ts');
+  const {dialogueExamples}=await import('/tests/dialogue-cases.ts');
   const {useVideoCoursewareStore}=await import('/src/store/videoCoursewareStore.ts');
   const project=structuredClone(Object.values(useVideoCoursewareStore.getState().projects).at(-1));
   if(!project)throw Error('fixture missing');
@@ -35,6 +35,8 @@ try{
   const hero=answer('只看悟空的台词，按场景列出来',undefined,project,[]);
   const changed=structuredClone(project);changed.revision++;
   const stale=answer('就按刚才讨论的改',rewrite,changed,[]);
+  const reread=plan('看台词',answer('把台词发给我',rewrite,changed,[]),changed);
+  if(answer('就按刚才讨论的改',reread,changed,[]).confirmation)throw Error('Stale draft leaked');
   const first=answer('第一个方向更好，展开说说',ideas,undefined,[]);
   const third=answer('第三个方向更好，展开说说',ideas,undefined,[]);
   const short=answer('再短一点，适合一年级',rewrite,project,[]);
@@ -76,31 +78,16 @@ try{
  assert.deepEqual(Object.keys(matrix.compoundEdits.draft.edits).sort(),['mission','opening']);
  assert.equal(matrix.combined.kind,'combined');assert.match(matrix.combined.text,/原文/);assert.ok(matrix.combined.draft.edits.opening);
  assert.doesNotMatch(matrix.topicSwitch.draft.text,/教学需求：.*天气故事/);
- writeFileSync(out+'/semantic-matrix.json',JSON.stringify(matrix,null,2));
- assert.equal(await p.locator('.agent-chat-input-toolbar .nv-examples-trigger').count(),0);
- assert.equal(await p.getByRole('button',{name:'示例分类：查看内容'}).count(),1);
- assert.equal(await p.getByRole('button',{name:'全部 51 条'}).count(),0);
- await p.getByRole('button',{name:'更多示例'}).click();
- assert.ok((await p.locator('.nv-example').count())>=15);
- assert.equal(await p.getByText('帮我预订明天的机票').count(),0);
- await p.getByRole('button',{name:'改写内容',exact:true}).click();assert.equal(await p.locator('.nv-example').count(),4);
- await p.getByRole('textbox',{name:'搜索示例'}).fill('改短');assert.equal(await p.locator('.nv-example').count(),1);
- await p.locator('.nv-example').click();
- const input=p.getByRole('textbox',{name:'对话内容'});await p.waitForFunction(()=>document.querySelector('textarea[aria-label="对话内容"]')?.value.includes('把这句改短'));assert.match(await input.inputValue(),/把这句改短/);assert.equal(await p.locator('.nv-dialogue').count(),0);assert.ok(await input.evaluate(el=>el===document.activeElement));
- await p.getByRole('button',{name:'更多示例'}).click();await p.keyboard.press('Escape');assert.equal(await p.locator('.nv-examples-panel').count(),0);
- await p.getByRole('button',{name:/^发送.*↵/}).click();await p.locator('.nv-dialogue').waitFor();await p.waitForFunction(()=>!document.querySelector('[data-stream-state=streaming]'));
- assert.equal(await p.locator('.nv-dialogue').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
- await p.screenshot({path:out+'/reply-white.png'});
- await p.goto('http://127.0.0.1:4196/');await p.getByRole('button',{name:'视频互动课件',exact:true}).click();
- assert.equal(await p.locator('.nv-example-row').count(),0);
+ const clean=async()=>{
+  await p.getByRole('textbox',{name:'对话内容'}).waitFor();
+  assert.equal(await p.locator('.nv-example-row,.nv-examples-panel,.nv-category-trigger,.nv-review').count(),0);
+  assert.doesNotMatch(await p.locator('body').innerText(),/试问示例|更多示例|全部 51 条|AI 自动审查/);
+ };
+ await clean();
+ await p.goto('http://127.0.0.1:4196/');
+ await p.getByRole('button',{name:'视频互动课件',exact:true}).click();
  await p.getByRole('button',{name:/工作模式/}).click();await p.getByRole('menuitemradio',{name:'对话模式'}).click();
- assert.equal(await p.getByRole('button',{name:'示例分类：构思想法'}).count(),1);
- await p.screenshot({path:out+'/home.png'});
- await p.getByRole('button',{name:'更多示例'}).click();
- assert.equal(await p.getByText('把刚刚生成的课件的全部台词发给我').count(),0);
- await p.screenshot({path:out+'/all.png'});
- await p.getByRole('button',{name:'关闭示例'}).click();
+ await clean();
  await p.setViewportSize({width:1024,height:854});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- assert.ok(await p.getByRole('button',{name:'更多示例'}).isVisible());
- assert.deepEqual(errors,[]);console.log('PASS 51 semantic cases, missing-context variants, actual transcript/assets, read-then-confirm, compound request, example location/filter/fill/focus, white reply, homepage state and narrow screen');
+ assert.deepEqual(errors,[]);console.log('PASS 51 semantic cases, no suggestions in new and existing chat');
 }finally{await b.close()}

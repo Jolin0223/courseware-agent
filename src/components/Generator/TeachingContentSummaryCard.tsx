@@ -1,4 +1,4 @@
-import { BookOpenText, Database, Presentation, X } from 'lucide-react';
+import { BookOpenText, BookText, Database, Presentation, X } from 'lucide-react';
 import type { UploadedAttachment } from '../../types';
 
 interface TeachingContentSummaryCardProps {
@@ -15,17 +15,21 @@ export default function TeachingContentSummaryCard({
   const source = attachment.teachingSource;
   if (!source) return null;
 
-  const SourceIcon = source.type === 'question-bank' ? Database : source.type === 'word-book' ? BookOpenText : Presentation;
+  const SourceIcon = source.type === 'question-bank' ? Database : source.type === 'word-book' ? BookOpenText : source.type === 'classic-text' ? BookText : Presentation;
   const displayTitle = source.type === 'question-bank'
     ? '学科题目'
     : source.type === 'word-book'
       ? '双语词书'
-      : '云盘课件';
+      : source.type === 'classic-text'
+        ? (source.classicText ? `《${source.classicText.title}》` : '古诗文')
+        : '云盘课件';
   const countLabel = source.type === 'question-bank'
     ? `已选 ${source.itemCount} 题`
     : source.type === 'word-book'
       ? `已选 ${source.itemCount} 词`
-      : `已选 ${source.itemCount} 页`;
+      : source.type === 'classic-text'
+        ? `${source.classicText?.book || '博文'} · ${source.itemCount} 句`
+        : `已选 ${source.itemCount} 页`;
 
   return (
     <div

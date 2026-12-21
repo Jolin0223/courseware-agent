@@ -17,6 +17,11 @@ function transcript(project:VideoProject,targets:VideoSegment[],heroOnly=false){
 }
 // Fixture answers for product review; no external model calls or unverified media inspection.
 export function replyToDialogue(q:string,previous:DiscussionPlan|undefined,project:VideoProject|undefined,attachments:UploadedAttachment[]):DialogueReply{
+ // Never carry an old revision's draft into a new turn (even via an intervening question).
+ if(previous && (previous.projectId!==project?.id || previous.baseVersion!==project?.revision)){
+  if(/就按|按刚才|按这个|采用|确认修改|直接改|只改第/.test(q))return reply('clarify','课件已更新。请先基于当前版本核对要采用的内容，再整理执行确认。');
+  previous=undefined;
+ }
  const parts=q.trim().split(/[，；;](?:并且|同时|另外|并)(?=把|帮|列|润色|整理|分析|给|检查)/).filter(Boolean);
  let answer:DialogueReply;
  if(parts.length>1&&!/确认|按刚才|直接改|发布|删除/.test(q)){
@@ -47,6 +52,8 @@ function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject
  const needProject=()=>reply('clarify','当前还没有生成课件，不能提取现成台词或判断某一场的效果。可以先把教学内容贴给我聊方案，生成后再按场景查看。');
  const draft=(kind:string,text:string,edits?:Record<string,string>,extra:Partial<DialogueReply>={})=>reply(kind,text,{draft:{text:project?text:[`教学需求：${extra.topic||topic||q}`,prior?.draft&&['interaction','competition','pacing','develop'].includes(kind)?prior.draft.text:'',text].filter(Boolean).join('\n\n'),edits},...extra});
  const words=[...new Set(attachments.flatMap(a=>a.teachingSource?.wordItems?.map(w=>w.word)||[]))];
+ if(/甄女|古诗文|古文|通假字/.test(q))return reply('classic','已从教研教材底本查到《甄女》（妙笔 · 三年级秋）：\n\n1. **甄逸有幼女，喜读书。**（注音：甄 zhēn）\n2. **诸兄谓之曰：“女子当习女工，汝读书，将焉用耶？”**（注：女工之“工”，同“功”。译文中的“女红”不回写原文。）\n3. **女曰：“古之贤女，未有不学。”**（注：此前本地教研表作“女日”，与 A09 搭子库“女曰”存在一字之差，正式入库前需教研定稿。）\n4. **世间学问甚多，吾不读书，何由知之？**\n\n如要采用本篇生成或修改课件，请点输入区「+ 教学内容 → 从博文古诗文选篇」附带核准版本。');
+ if(/布布|东东|Pax|盼盼/.test(q)&&/音色|声音|配音|复刻/.test(q))return reply('ip-voice','已核对官方 IP 音色就绪情况：\n\n- **布布（脑力）**：现有 2 条教研录音仅 3.1s / 6.5s，不达 MiniMax 10s 复刻门槛，需先补录（建议 30–60s 干净单人录音）；当前建课可先在大纲「角色与声音」里选临时通用声音。\n- **东东（博文）**：现有录音 15.4s，但为第三人称引导语，需教研先确认说话人归属。\n- **Pax（双语）**：暂未找到同名录音，待业务指定。\n\n提醒：视频成片自带声音，**更改已出片视频里的某句语气或更换角色音色，需要重新生成关联视频镜头，画面可能随之变化。**');
  if(/取消|撤销刚才|不要改了|不采用/.test(q))return reply('cancel','这次改稿先不采用。课件保持原样，我们可以继续讨论。',{cancelled:true});
  if(/机票|酒店|股票|彩票/.test(q))return reply('scope','这里不能办理机票预订。如果你要做“旅行”主题的课件，我可以帮你设计情境、台词和互动练习。');
  if(/删除.*课件/.test(q))return reply('external','删除需要你到「我的创作」找到这份课件，从更多菜单发起操作并核对删除范围。这条对话不会删除课件。');
@@ -113,7 +120,8 @@ function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject
   if(follow&&!prior?.rewrite)return reply('clarify','还没有可承接的上一段改稿。请先贴出要处理的原文，或指定要润色的场景。');
   const target=scene||project?.segments.find(s=>s.id===prior?.rewrite?.sceneId);
   if(!target&&!prior?.rewrite)return reply('clarify','你想润色哪一段？可以说“第二场台词”，也可以直接贴出原文。');
-  const original=follow?prior!.rewrite!.revised:target?.dialogue|| (target&&project?lines(project,target).map(a=>a.text).join(''):'')||prior!.rewrite!.original;
+  const original=follow?prior!.rewrite!.revised:target?.dialogue|| (target&&project?lines(project,target).map(a=>a.text).join(''):'')||(target?'':prior?.rewrite?.original)||'';
+  if(!original)return reply('missing','这场没有可读取的台词。请贴出原文，我再修改。');
   const english=/英文|翻译|英译/.test(q),short=/短|简洁/.test(q);
   let revised='';
   if(target?.id==='opening'&&/火焰山|芭蕉扇/.test(original))revised=english?'Wukong is stuck at the foot of the Flaming Mountain. He wants to borrow Princess Iron Fan’s fan, but she makes it difficult. He must complete the Chinese-character challenges to find the real fan.':short?'火焰山挡路啦！悟空想借芭蕉扇，却遇到了难题。闯过汉字关，才能找到真的芭蕉扇！':'火焰山挡住了去路，悟空正发愁呢！他想找铁扇公主借芭蕉扇，可事情没那么容易。闯过汉字关，才能找到真的芭蕉扇。';
@@ -122,7 +130,6 @@ function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject
   else if(target?.id==='arrival')revised=english?'We found the cave! But stones are blocking the entrance. Look, one of them is glowing. What could be inside?':'找到洞口啦！可是石头挡住了路。咦，有一块在发光，里面会藏着什么呢？';
   else if(english)return reply('clarify',`要翻译的原文是：\n\n${original}\n\n这段还没有配置可靠的英文演示稿。可以继续讨论表达要求，避免把其他场景的译文当成这一段。`);
   else revised=original.replace(/请大家|请同学们/g,'请').replace(/进行/g,'').replace(/仔细地/g,'').replace(/小伙伴，/g,short?'':'小伙伴，');
-  if(!original)return reply('missing','这场没有可读取的台词。请贴出原文，我再修改。');
   return reply('rewrite',`${target?`第 ${project!.segments.indexOf(target)+1} 场「${target.title}」`:'这段文字'}${english?'的英文建议稿如下。':'可以这样说，保留原来的情节和任务。'}`,{columns:['原文','修改稿'],rows:[[original,revised]],rewrite:{original:prior?.rewrite&&follow?prior.rewrite.original:original,revised,sceneId:target?.id},draft:{text:revised,edits:target?{[target.id]:`将本场台词替换为：${revised}`} : undefined}});
  }
  const isExport=/导出|整理成文档/.test(q);
@@ -162,7 +169,7 @@ function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject
  if(/手机|平板|大屏|小屏/.test(q))return reply('device',`放在${/平板/.test(q)?'平板':'目标设备'}上，先按实际使用方向测试：\n\n- 横屏时确认标题、字卡和继续按钮都在可见区域，竖屏需要另做布局核对。\n- 用手指实际点选，保证相邻目标不会误触；拖动不能把整页带着滚动。\n- ${wukong?'描写雨、雪时，检查笔迹跟手、撤销和教师确认是否可用。':'检查拖放、重试及完成按钮。'}\n- 第一次点击后确认声音能播，切换场景不残留旧音频。\n\n这些是适配检查项，尚未在真实平板上完成验收。`);
  if(/总结.*讨论|我们.*定了|整理.*决定/.test(q))return prior?.draft?reply('recap',`当前保留的待采用内容如下，课件还没有因此改变：\n\n${prior.draft.text}\n\n其余备选方向尚未确认。`):reply('clarify','目前还没有明确保留的改法。可以先选一个方向，或直接说你想确定下来的内容。');
  if(/错别字|知识准确|准确性/.test(q))return project?reply('knowledge',wukong?`先按当前可读取的教学目标与配音文字核对：\n\n1. “雨”是独体字；“雪、雷、霞、雾”含雨字头。讲解时不要把“雨”本身说成“带雨字头的字”。\n2. “雨字头的字多与降水、天气现象有关”保留了“多”，不应改成“所有”。\n3. “大风、降水”虽与天气有关，不能据此认定词中有雨字头；第一题要引导看字形。\n4. 图片上的拼音、字幕和实际读音还需要单独核对，不能由这份文字记录判断全部正确。\n\n当前没有发现上述可读文本中的明确冲突；还不能给整课出“全部通过”的结论。`:`可先核对这份目标：\n\n${project.framework.userRequirement}\n\n要检查具体错字和知识错误，还需要逐段原文与对应画面。请指定场景或贴出文字，我会指出具体字句，不只给笼统评分。`):needProject();
- if(/卡住|问题|审查|检查/.test(q))return project?reply('review',wukong?`可以先看三个容易卡住的节点：\n\n- **搬石头后**：旧指令是否退场，学生能否注意到新出现的“雨”字。\n- **读完字卡后**：下一步入口是否明确，避免读完还停在原页。\n- **答错后**：提示是否指向字形观察，学生能否重新选择。\n\n这些是结合本课流程的检查重点。当前版本是否真的出现问题，要看对应操作状态；可以打开「AI 自动审查」查看已有证据。`:'先检查每个操作前是否有清楚指令、答错后能否再试、完成后是否知道下一步。请指定场景，我再结合具体内容分析。'):needProject();
+ if(/卡住|问题|审查|检查/.test(q))return project?reply('review',wukong?`可以先看三个容易卡住的节点：\n\n- **搬石头后**：旧指令是否退场，学生能否注意到新出现的“雨”字。\n- **读完字卡后**：下一步入口是否明确，避免读完还停在原页。\n- **答错后**：提示是否指向字形观察，学生能否重新选择。\n\n这些是结合本课流程的检查重点。当前版本是否真的出现问题，要看对应操作状态。可以告诉我卡在哪一步，我会结合这一场的内容分析。`:'先检查每个操作前是否有清楚指令、答错后能否再试、完成后是否知道下一步。请指定场景，我再结合具体内容分析。'):needProject();
  if(/为什么/.test(q)&&wukong)return reply('explain','搬石头先让孩子完成故事中的一个动作，再把藏着的“雨”字作为发现结果，识字就有了情境。关键是搬完马上转入字形观察，不能只玩搬石头。建议保留三步：搬开→发现雨字→点字认读，后续再观察雨字头家族。');
  if(/适合|大班/.test(q)&&!/我想|做一个|设计|颜色单词/.test(q))return reply('age',wukong?'这份课件原本面向小学一、二年级。大班可以保留搬石、看天气图、听音点字；雨字头规律让老师带着观察，降低独立读题要求。描写雨、雪可作为可选体验，不把写得规范设成通关条件。字形辨认题也要先示范，再让孩子尝试。':'如果面向大班，建议从少量词汇、单次点击和看图听音开始。每轮只有一个操作目标，先示范再让孩子做，避免同时要求阅读、记规则和精细拖动。');
  if(/标题|名字/.test(q))return draft('titles',`可以选这三个方向：\n\n${(color?['颜色精灵找朋友','一起找红黄蓝','彩虹小队出发啦']:wukong?['跟悟空找雨字头','搬开石头，发现天气汉字','悟空的天气汉字闯关']:['小小发现家','今天的知识探险','一起闯过这一关']).map((t,i)=>`${i+1}. ${t}`).join('\n')}\n\n${color?'第一个更有故事感，第二个更直接突出词汇范围。':wukong?'第一个最简洁，第二个突出搬石与识字的连接。':'确定课题后可以把标题改得更具体。'}`);

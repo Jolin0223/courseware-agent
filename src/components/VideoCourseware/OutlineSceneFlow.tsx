@@ -19,6 +19,7 @@ import AudioGenerationPanel from '../Generator/AudioGenerationPanel';
 import SceneDeliveryCard from './SceneDeliveryCard';
 import Kind from './SceneKindBadge';
 import { handoffNestedScroll } from './nestedScroll';
+import { TextbookEvidenceBar, RoleVoiceConfirmPanel } from './OutlineMetaPanels';
 import './outlineSceneFlow.css';
 
 function Controls({project}:{project:VideoProject}){
@@ -92,6 +93,8 @@ function Outline({project}:{project:VideoProject}){
  const editor=editing?<div className="vc-form of-chapter-editor"><label>章节名称<input autoFocus aria-label="章节名称" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label>本章主要内容<textarea aria-label="本章主要内容" value={editing.content} placeholder="说明这一章要讲的知识、故事或任务。" onChange={e=>setEditing({...editing,content:e.target.value})}/></label><footer className="vc-actions"><button className="vc-btn" onClick={()=>setEditing(null)}>取消</button><button className="vc-btn primary" disabled={!editing.title.trim()||!editing.content.trim()} onClick={save}>保存章节</button></footer></div>:null;
  if(project.phase==='planning')return <section className="vc-card vc-progress"><header><h3><Loader2 className="vc-spin" size={17}/>正在整理教学大纲</h3></header><p>根据需求与材料，整理本课内容和章节顺序。</p></section>;
  const contents=<div className="vc-plan-body">
+  <TextbookEvidenceBar project={project} />
+  <RoleVoiceConfirmPanel project={project} readOnly={readOnly} />
   <label className="vc-plan-goal">教学目标<AutoGrowPlanTextarea aria-label="教学目标" readOnly={readOnly} value={project.framework.userRequirement} onChange={e=>store.update(project.id,{framework:{...project.framework,userRequirement:e.target.value}})}/></label>
   <h4 className="of-outline-heading"><ListOrdered size={16}/>教学大纲</h4>
   <div><div className="vc-plan-summary vc-outline-summary"><span>{isStreaming?`正在输出第 ${Math.max(1,streamedChapterCount+1)} / ${chapters.length} 个章节`:chapters.length+' 个章节'}</span><span>{readOnly?'确认后规划视频与互动场景':isStreaming?'AI 正在整理教学流程…':'拖动左侧手柄调整顺序'}</span>{!readOnly&&<button className="vc-text-btn" disabled={Boolean(editing)||isStreaming} onClick={()=>setEditing({id:crypto.randomUUID(),title:'',content:'',segmentIds:[]})}><Plus size={14}/>添加章节</button>}</div>
@@ -142,8 +145,10 @@ function Scenes({project,readOnly}:{project:VideoProject;readOnly:boolean}){
  return <section className={'vc-card of-scene-plan'+(!showList?' is-collapsed':'')}>
   <div className="vc-card-header"><div><h3><Film size={17}/>{showList?'完整场景方案':'场景方案已确认'}</h3><p>{project.chapters?.length} 个章节 · {project.segments.length} 个场景</p></div>{readOnly?<button className="vc-text-btn" onClick={()=>setExpanded(!expanded)}>{showList?'收起方案':'查看方案'}<ChevronDown size={14}/></button>:<span className="vc-kind">可编辑</span>}</div>
   {!showList&&<div className="of-confirmed-outline">{project.chapters?.map((c,i)=><div key={c.id}><span>{String(i+1).padStart(2,'0')}</span><div><b>{c.title}</b><p>{project.segments.filter(s=>s.chapterId===c.id).map(s=>s.title).join(' · ')}</p></div></div>)}</div>}
-  {showList&&<><p className="of-plan-intro">可按需编辑场景并保存，修改将随视频互动课件统一生成。</p>
-   <div className="of-scenes-scroll" role="region" aria-label="场景方案列表" tabIndex={0} onWheel={handoffNestedScroll}>{project.chapters?.map((c,i)=><section className="of-scene-chapter" key={c.id}><header><span>{String(i+1).padStart(2,'0')}</span><div><h4>{c.title}</h4><small>{project.segments.filter(s=>s.chapterId===c.id).length} 个场景</small></div></header>{project.segments.filter(s=>s.chapterId===c.id).map(scene=><SceneCard key={scene.id} project={project} scene={scene} index={project.segments.indexOf(scene)} readOnly={readOnly}/>)}</section>)}</div>
+   {showList&&<><p className="of-plan-intro">可按需编辑场景并保存，修改将随视频互动课件统一生成。</p>
+    <div className="omp-ref-tip">以下为视频参考配音，出片后请再听实际成片效果；标有教材原文引用的台词已做程序逐字比对（非 AI 自动审查）。</div>
+    <TextbookEvidenceBar project={project} />
+    <div className="of-scenes-scroll" role="region" aria-label="场景方案列表" tabIndex={0} onWheel={handoffNestedScroll}>{project.chapters?.map((c,i)=><section className="of-scene-chapter" key={c.id}><header><span>{String(i+1).padStart(2,'0')}</span><div><h4>{c.title}</h4><small>{project.segments.filter(s=>s.chapterId===c.id).length} 个场景</small></div></header>{project.segments.filter(s=>s.chapterId===c.id).map(scene=><SceneCard key={scene.id} project={project} scene={scene} index={project.segments.indexOf(scene)} readOnly={readOnly}/>)}</section>)}</div>
    {!readOnly&&<footer className="of-confirm of-review-footer"><div><b>{edited>0?`${edited} 个场景已编辑保存`:'可直接生成，也可按需修改后再生成'}</b><p>{edited>0?'已保存的修改会随本次提交一起生效。':'确认后统一生成整个视频互动课件'}</p>{issues.length>0&&<p className="vc-error">部分场景需补全内容，请在对应场景编辑。</p>}</div><button className="vc-btn primary" disabled={Boolean(issues.length)} onClick={()=>confirmVideoPlan(project.id)}>确认全部场景，生成课件</button></footer>}
   </>}
  </section>;

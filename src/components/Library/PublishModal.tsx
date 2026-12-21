@@ -1,4 +1,4 @@
-import {useReports, recommended} from '../NextVersion/reviewState';
+import {autoReviewEnabled,useReports, recommended} from '../NextVersion/reviewState';
 import {useVideoCoursewareStore} from '../../store/videoCoursewareStore';
 import {useUIStore} from '../../store/uiStore';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
@@ -783,7 +783,7 @@ export default function PublishModal({
         </div>
 
         <div style={styles.content}>
-          {reviewProject && (reviewAttention>0 || Boolean(review?.pendingIds.length) || !review || review.status==='checking') && <div style={{background:'#fff8ed',border:'1px solid #f0dfbe',borderRadius:8,padding:12,marginBottom:16,fontSize:13,lineHeight:1.7,color:'#7b633d'}}>
+          {autoReviewEnabled && reviewProject && (reviewAttention>0 || Boolean(review?.pendingIds.length) || !review || review.status==='checking') && <div style={{background:'#fff8ed',border:'1px solid #f0dfbe',borderRadius:8,padding:12,marginBottom:16,fontSize:13,lineHeight:1.7,color:'#7b633d'}}>
             第 {reviewProject.revision} 版{review?.pendingIds.length?`仍有 ${review.pendingIds.length} 处改动待复核`:reviewAttention>0?`有 ${reviewAttention} 处可能影响理解或操作的问题`:'正在检查课件'}，建议发布前查看。
             <button type="button" style={{border:0,background:'transparent',color:'#1677cc',cursor:'pointer',marginLeft:8}} onClick={()=>{onClose();useUIStore.getState().closePreview();requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('courseware:open-review',{detail:{projectId:reviewProject.id,version:reviewProject.revision}})));}}>查看检查结果</button>
           </div>}

@@ -11,11 +11,14 @@ export function discuss(conversationId:string,request:string,attachments:Uploade
  const chat=useConversationStore.getState();
  const previous=chat.conversations.find(c=>c.id===conversationId)?.messages.filter(m=>m.type==='video-discussion').map(m=>m.content as DiscussionPlan).findLast(p=>!p.stream||p.stream.status==='complete');
  const context=[...previous?.context||[],request];
- const allAttachments=Array.from(new Map([...project?.attachments||[],...previous?.attachments||[],...attachments].map(a=>[a.id,a])).values());
+ // Existing project assets are read-only context, not new uploads for a revision.
+ const carry=previous && !previous.reply?.cancelled && previous.projectId===project?.id && previous.baseVersion===project?.revision ? previous.attachments : [];
+ const added=Array.from(new Map([...carry,...attachments].map(a=>[a.id,a])).values());
+ const allAttachments=Array.from(new Map([...(project?.attachments||[]),...added].map(a=>[a.id,a])).values());
  const reply = replyToDialogue(request, previous, project, allAttachments);
  const plan:DiscussionPlan = {
   id:crypto.randomUUID(), discussion:true, conversationId, projectId:project?.id,
-  baseVersion:project?.revision, request, context, proposal:reply.text, reply, attachments:allAttachments,
+  baseVersion:project?.revision, request, context, proposal:reply.text, reply, attachments:added,
  };
  useNextVersion.getState().markVideo(conversationId);useNextVersion.getState().setMode(conversationId,'discuss');
  chat.addUserMessage(conversationId,{text:request,attachments,generationPreferences:{contentFormat:'video',interactionMode:'discuss'}});

@@ -3,14 +3,38 @@ import {persist} from 'zustand/middleware';
 import type {VideoProject} from '../../data/videoCourseware/model';
 import {useVideoCoursewareStore} from '../../store/videoCoursewareStore';
 import {reviewSuggestions} from './reviewSuggestions';
+// The review prototype is parked. Do not schedule work, surface cached reports or prompt at publish.
+export const autoReviewEnabled = false;
 export type Report={status:'checking'|'ready'|'superseded'|'limited';selected:string[];itemIds:string[];pendingIds:string[];submittedIds?:string[];submitted?:boolean;deferred?:boolean};
 export const useReports=create<{reports:Record<string,Report>;save:(key:string,report:Report)=>void}>()(persist(set=>({reports:{},save:(key,report)=>set(s=>({reports:{...s.reports,[key]:report}}))}),{name:'next-video-review-v3'}));
 export const useReviewDrafts=create<{drafts:Record<string,{hasContent:boolean;sceneIds:string[]}>}>()(()=>({drafts:{}}));
 const jobs=new Map<string,ReturnType<typeof setTimeout>>();
 export const recommended=(id:string)=>['stones','reward','instruction','retry','targets','feedback'].includes(id);
 // Demo report source. Execution is independent of whether the report is expanded.
+export function carryReviewToSettingsVersion(project: VideoProject, prevVersion: number, nextVersion: number) {
+ if(!autoReviewEnabled)return;
+ const prevKey = `${project.id}:${prevVersion}`;
+ const nextKey = `${project.id}:${nextVersion}`;
+ const timer = jobs.get(prevKey);
+ if (timer) { clearTimeout(timer); jobs.delete(prevKey); }
+ const prev = useReports.getState().reports[prevKey];
+ if (!prev) return;
+ useReports.getState().save(prevKey, { ...prev, status: 'superseded' });
+ const readyStatus = prev.status === 'checking' ? (project.segments.length > 0 ? 'ready' : 'limited') : prev.status;
+ useReports.getState().save(nextKey, {
+  ...prev,
+  status: readyStatus === 'superseded' ? 'ready' : readyStatus,
+  submitted: false,
+  selected: prev.selected.length ? prev.selected : prev.itemIds.filter(recommended),
+ });
+}
+
 export function scheduleReview(project:VideoProject){
+ if(!autoReviewEnabled)return;
  if(!project.revision||project.workflowVersion!==5)return;
+ if(project.clonedFrom && project.revision===1)return;
+ const latestResult=project.resultMessages.find(r=>r.version===project.revision);
+ if(latestResult?.settingsOnly)return;
  const key=`${project.id}:${project.revision}`;
  const prior=useReports.getState().reports[key];
  if(prior && prior.status!=='checking')return;

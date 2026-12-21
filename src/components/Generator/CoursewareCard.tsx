@@ -173,7 +173,7 @@ export default function CoursewareCard({
   };
 
 
-  const handleClone = () => { if (!videoProjectId) void openCloneWindow(courseware, previewVersionKey); };
+  const handleClone = () => { void openCloneWindow(courseware, previewVersionKey); };
 
   const handleImageReplace = (imageId: string, file: File) => {
     setImages(prev => prev.map(img => 
@@ -433,16 +433,14 @@ export default function CoursewareCard({
             flexWrap: videoProjectId ? 'wrap' : 'nowrap',
             overflow: 'visible',
           }}>
-          <div className={videoProjectId?'cw-coming-soon':''} tabIndex={videoProjectId?0:undefined} style={{ position: 'relative', display: 'inline-flex' }}>
+          <div style={{ position: 'relative', display: 'inline-flex' }}>
             <button
               onClick={handleClone}
-              disabled={Boolean(videoProjectId)}
-              style={getActionButtonStyle('primary', !videoProjectId)}
-              onMouseEnter={e => handleActionEnter(e, !videoProjectId)}
-              onMouseLeave={e => handleActionLeave(e, 'primary', !videoProjectId)}
-              onBlur={e => handleActionLeave(e, 'primary', !videoProjectId)}
+              style={getActionButtonStyle('primary', true)}
+              onMouseEnter={e => handleActionEnter(e, true)}
+              onMouseLeave={e => handleActionLeave(e, 'primary', true)}
+              onBlur={e => handleActionLeave(e, 'primary', true)}
             ><Copy size={15} />一键同款</button>
-            {videoProjectId&&<span className="cw-coming-soon-tip" role="tooltip">敬请期待</span>}
           </div>
           <div style={{ position: 'relative', display: 'inline-flex' }}
             onMouseEnter={() => { if (!isLatest) setEditDisabledTooltip(true); }}

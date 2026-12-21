@@ -18,7 +18,9 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
  }
  const applyState=()=>{
   const chat=useConversationStore.getState(),store=useVideoCoursewareStore.getState();
-  const existingActive=chat.conversations.find(c=>c.title==='小低布布 · 妙笔《甄女》');
+  // Only the supplied finished lesson has real video and scene assets.
+  const targetTitle=step==='outline'?'小低布布 · 妙笔《甄女》':'雨字头的秘密 · 视频课件';
+  const existingActive=chat.conversations.find(c=>c.title===targetTitle);
   if(existingActive){
    chat.setActiveConversation(existingActive.id);
    const existingProj=Object.values(store.projects).find(p=>p.conversationId===existingActive.id);
@@ -28,6 +30,7 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
       store.update(existingProj.id,{shots:buildVideoShots(existingProj),job:undefined,phase:'ready',outlineConfirmed:true,readyAssetIds:existingProj.assets.filter(a=>a.url).map(a=>a.id),readySceneIds:existingProj.segments.map(s=>s.id),readyPageIds:existingProj.segments.filter(s=>s.kind!=='video').map(s=>s.id)});
       finishVideoProject(existingProj.id);
      }
+     store.update(existingProj.id,{phase:'ready',job:undefined});
      useUIStore.getState().openPreview(existingProj.coursewareId,'v1');
     }else if(step==='scenes'){
      store.update(existingProj.id,{shots:buildVideoShots(existingProj),job:undefined,phase:'assets-review',outlineConfirmed:true,readyAssetIds:existingProj.assets.filter(a=>a.url).map(a=>a.id)});
@@ -77,7 +80,7 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
 
  // Active lesson: 小低布布 · 《甄女》小古文（纯自然语言自动匹配古诗文与 IP，无须手工挂载）
  const cid=chat.createNewConversation('小低布布 · 妙笔《甄女》');
- startVideoProject(cid,'用小低布布做一个讲《甄女》小古文的视频互动课件，讲清通假字和句意。',wukongFixture.attachments,{contentFormat:'video'});
+ startVideoProject(cid,'用小低布布做一个讲《甄女》小古文的视频互动课件，讲清通假字和句意。',[],{contentFormat:'video'});
  const id=`video-${cid}`,p=useVideoCoursewareStore.getState().projects[id];
  const basePatch={
   ...reviewOutline(p,[
@@ -90,21 +93,9 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
   ]),
   title:'小低布布 · 妙笔《甄女》',
  };
- if(step==='outline'){
-  store.update(id,{...basePatch,phase:'plan',job:undefined});
-  useUIStore.getState().closePreview();
- }else if(step==='scenes'){
-  store.update(id,{...basePatch,shots:buildVideoShots(p),job:undefined,phase:'assets-review',outlineConfirmed:true,readyAssetIds:p.assets.filter(a=>a.url).map(a=>a.id)});
-  ensureWorkflowMessage(useVideoCoursewareStore.getState().projects[id],'assets');
-  useUIStore.getState().closePreview();
- }else{
-  store.update(id,{...basePatch,shots:buildVideoShots(p),job:undefined,phase:'ready',outlineConfirmed:true,readyAssetIds:p.assets.filter(a=>a.url).map(a=>a.id),readySceneIds:p.segments.map(s=>s.id),readyPageIds:p.segments.filter(s=>s.kind!=='video').map(s=>s.id)});
-  finishVideoProject(id);
-  const doneProj=useVideoCoursewareStore.getState().projects[id];
-  useUIStore.getState().openPreview(doneProj.coursewareId,'v1');
- }
+ store.update(id,{...basePatch,phase:'plan',job:undefined});
  chat.renameConversation(cid,'小低布布 · 妙笔《甄女》');
- useUIStore.getState().setSidebarCollapsed(false);
+ applyState();
  }finally{
   review1222Run=null;
   release();

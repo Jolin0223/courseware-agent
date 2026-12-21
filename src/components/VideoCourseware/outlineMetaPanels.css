@@ -18,9 +18,16 @@
 }
 .omp-bar-left {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.omp-bar-left > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 .omp-pill {
   display: inline-flex;
@@ -86,13 +93,43 @@
 }
 .omp-role-row:last-of-type { margin-bottom: 0; }
 .omp-avatar {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 14%;
+  border: 2px solid #9bd1c5;
   background: #e2e8f0;
   flex-shrink: 0;
+}
+.omp-word-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.omp-word-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+}
+.omp-word-card > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.omp-word-card strong {
+  font-size: 15px;
+  color: #0f172a;
+}
+.omp-word-card p {
+  margin: 4px 0 6px;
+  font-size: 12.5px;
+  color: #475569;
+}
+.omp-word-card .omp-pill {
+  margin-left: 0;
 }
 .omp-avatar-text {
   width: 36px;

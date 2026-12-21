@@ -13,6 +13,7 @@ export function TextbookEvidenceBar({ project }: { project: VideoProject }) {
   const classicAttachment = project.attachments.find(a => a.teachingSource?.type === 'classic-text' && a.teachingSource.classicText);
   const wordAttachment = project.attachments.find(a => a.teachingSource?.type === 'word-book');
   const classic: ClassicTextItem | undefined = classicAttachment?.teachingSource?.classicText;
+  const wordItems = wordAttachment?.teachingSource?.wordItems || [];
 
   if (!classic && !wordAttachment) return null;
 
@@ -22,22 +23,45 @@ export function TextbookEvidenceBar({ project }: { project: VideoProject }) {
         <BookText size={15} />
         {classic ? (
           <span>
-            <b>教材依据：</b>{classic.book} · {classic.grade}{classic.term}《{classic.title}》（{classic.version}）
+            <b>已自动匹配教研内容：</b>{classic.book} · {classic.grade}{classic.term}《{classic.title}》（{classic.version}）
             {classic.status === 'conflict'
               ? <em className="omp-pill warn"><AlertTriangle size={11} />含字形差异待核</em>
               : <em className="omp-pill ok"><CheckCircle2 size={11} />原文逐字锁定</em>}
           </span>
         ) : (
           <span>
-            <b>教材依据：</b>{wordAttachment!.teachingSource!.summary}
-            <em className="omp-pill ok"><CheckCircle2 size={11} />词表范围锁定</em>
+            <b>已自动匹配教研内容：</b>{wordAttachment!.teachingSource!.summary}
+            <em className="omp-pill ok"><CheckCircle2 size={11} />词表与标准发音已挂载</em>
           </span>
         )}
       </div>
-      {classic && (
+      {classic ? (
         <button type="button" className="omp-link" onClick={() => setOpen(true)}>
           查看原文与译注
         </button>
+      ) : wordItems.length > 0 ? (
+        <button type="button" className="omp-link" onClick={() => setOpen(true)}>
+          查看词表与发音
+        </button>
+      ) : null}
+      {open && !classic && wordItems.length > 0 && (
+        <VideoModal title={`${wordAttachment!.teachingSource!.name} · 标准单词与发音`} onClose={() => setOpen(false)}>
+          <div className="omp-classic-modal">
+            <p className="omp-classic-meta">由系统从老师提示词自动检索教研双语词书；单词示范、点读与听辨题干优先直接引用标准示范发音。</p>
+            <div className="omp-word-grid">
+              {wordItems.map(item => (
+                <article key={item.id} className="omp-word-card">
+                  <div>
+                    <strong>{item.word}</strong>
+                    {item.phonetic && <span className="omp-pinyin">{item.phonetic}</span>}
+                  </div>
+                  <p>{item.meaning || '教材标准词'}</p>
+                  <em className="omp-pill ok"><Volume2 size={11} />标准英音就绪</em>
+                </article>
+              ))}
+            </div>
+          </div>
+        </VideoModal>
       )}
       {open && classic && (
         <VideoModal title={`${classic.book}·${classic.grade}${classic.term}《${classic.title}》`} onClose={() => setOpen(false)}>
@@ -129,7 +153,7 @@ export function RoleVoiceConfirmPanel({
     <section className="omp-roles" aria-label="角色与声音确认">
       <div className="omp-roles-head">
         <strong><Volume2 size={15} />角色与声音</strong>
-        <small>圆形头像仅用于制作端核对，播放端台词框不放头像</small>
+        <small>已从提示词自动识别角色 IP · 播放端角色字幕默认带头部特写圆头像（旁白无头像）</small>
       </div>
 
       {bindings.map(binding => {
@@ -142,12 +166,12 @@ export function RoleVoiceConfirmPanel({
               <div className="omp-role-title">
                 <b>{role.name}</b>
                 <span className="omp-pill ip">官方 IP · {role.system}</span>
-                <span className={`omp-pill ${binding.tempVoice ? 'ok' : 'warn'}`}>
-                  {binding.tempVoice ? `本课临时声音：${binding.voiceName}` : role.voiceStatusLabel}
+                <span className={`omp-pill ${binding.tempVoice && binding.voiceName ? 'ok' : 'warn'}`}>
+                  {binding.tempVoice && binding.voiceName ? `本课临时声音：${binding.voiceName}` : role.voiceStatusLabel}
                 </span>
               </div>
               <p className="omp-role-desc">
-                已自动挂载 <b>{IP_STAGE_LABELS[binding.stage]}</b> 正/侧/背 3 张参考图 ｜ {binding.tempVoice ? '官方声音补录上线后再切换正式声纹' : role.voiceNote}
+                已自动挂载 <b>{IP_STAGE_LABELS[binding.stage]}</b> 正/侧/背 3 张参考图 ｜ {binding.tempVoice && binding.voiceName ? '官方声音补录上线后再切换正式声纹' : role.voiceNote}
               </p>
             </div>
             <div className="omp-role-actions">
@@ -184,7 +208,7 @@ export function RoleVoiceConfirmPanel({
                   selectedVoice={binding.voiceId}
                   assetName={role.name}
                   speakerName={role.name}
-                  triggerLabel={binding.tempVoice ? '换声音' : '选临时声'}
+                  triggerLabel={binding.tempVoice && binding.voiceName ? '换声音' : '选临时声'}
                   onRegenerate={v => applyVoiceToBinding(role.id, v.id, v.name)}
                 />
               )}

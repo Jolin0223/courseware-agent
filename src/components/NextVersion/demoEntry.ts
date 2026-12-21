@@ -7,7 +7,6 @@ import { wukongFixture } from '../../data/videoCourseware/fixtures';
 import { buildVideoShots } from '../../data/videoCourseware/planning';
 import { startVideoProject, finishVideoProject, ensureWorkflowMessage } from '../VideoCourseware/workflow';
 import { createWindowClone, resolveVideoCloneSnapshot } from '../../utils/cloneWindow';
-import { CLASSIC_TEXT_CATALOG, classicTextToSource } from '../../data/classicTexts';
 let review1222Run: Promise<void> | null = null;
 export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'scenes'|'preview'='outline'){
  await Promise.resolve();
@@ -57,23 +56,19 @@ export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'
  finishVideoProject(readyId);
  chat.renameConversation(readyCid,'雨字头的秘密 · 视频课件');
 
- // Active lesson: 小低布布与妙笔《甄女》
- const classicSource=classicTextToSource(CLASSIC_TEXT_CATALOG[0],'classic-gw009-review');
+ // Also ensure a bilingual word-book auto-matched lesson sits in the sidebar for quick switching
+ const enCid=chat.createNewConversation('盼盼 · 人教三上 Unit 1');
+ startVideoProject(enCid,'用盼盼做一个讲人教版三年级上册第一单元单词的视频互动课件，配标准英音。',[],{contentFormat:'video'});
+ const enId=`video-${enCid}`;
+ store.update(enId,{title:'盼盼 · 人教三上 Unit 1',phase:'plan',job:undefined});
+ chat.renameConversation(enCid,'盼盼 · 人教三上 Unit 1');
+
+ // Active lesson: 小低布布 · 《甄女》小古文（纯自然语言自动匹配古诗文与 IP，无须手工挂载）
  const cid=chat.createNewConversation('小低布布 · 妙笔《甄女》');
- startVideoProject(cid,'用小低布布讲解妙笔三年级秋《甄女》，保留原文和通假字注音。',[
-  ...wukongFixture.attachments,
-  {id:classicSource.id,type:'classic-text',name:classicSource.name,teachingSource:classicSource},
- ],{contentFormat:'video'});
+ startVideoProject(cid,'用小低布布做一个讲《甄女》小古文的视频互动课件，讲清通假字和句意。',wukongFixture.attachments,{contentFormat:'video'});
  const id=`video-${cid}`,p=useVideoCoursewareStore.getState().projects[id];
- const patchedSpeakers=p.speakers.map((s,idx)=>idx===0?{...s,name:'布布',ipRoleId:'bubu' as const,ipStage:'lower' as const,voiceName:'待补录（可先选临时声）'}:s);
  const basePatch={
   title:'小低布布 · 妙笔《甄女》',
-  speakers:patchedSpeakers,
-  ipBindings:[{ipRoleId:'bubu' as const,stage:'lower' as const,tempVoice:false}],
-  attachments:[
-   ...p.attachments,
-   {id:classicSource.id,type:'classic-text' as const,name:classicSource.name,teachingSource:classicSource},
-  ],
  };
  if(step==='outline'){
   store.update(id,{...basePatch,phase:'plan',job:undefined});

@@ -1,6 +1,7 @@
 import { sceneChanged } from '../../data/videoCourseware/outline';
 import type { PlaybackSettings, VideoProject } from '../../data/videoCourseware/model';
 import { getRuntime, wukongFixture, legacyWukongFixture } from '../../data/videoCourseware/fixtures';
+import { getHeroAvatarUrl } from '../../data/videoCourseware/autoResolvePromptAssets';
 
 // Persisted examples keep their adopted opening; new fixtures use V33.
 const openingVersion=(project:VideoProject)=>{
@@ -12,6 +13,7 @@ const openingVersion=(project:VideoProject)=>{
 export function runtimeSettings(project:VideoProject, settings:PlaybackSettings) {
   if (project.fixtureId !== 'wukong') return settings;
   const baseline=project.segments.some(s=>s.sourceContent)?wukongFixture:legacyWukongFixture;
+  const hero=getHeroAvatarUrl(project.ipBindings);
   return {
     subtitles: settings.subtitles,
     soundEffects: settings.soundEffects,
@@ -19,6 +21,8 @@ export function runtimeSettings(project:VideoProject, settings:PlaybackSettings)
     badgeScale: settings.overlays.badge?.scale || 1,
     videoVersion: 'v32',
     openingVersion: openingVersion(project),
+    heroName: hero.heroName,
+    heroAvatarUrl: hero.heroAvatarUrl,
     sceneChapters:project.workflowVersion===5?project.chapters?.map(c=>({title:c.title,segmentIds:c.segmentIds})):undefined,
     scenePlans:project.workflowVersion===5?project.segments.map(s=>({id:s.id,title:s.title,kind:s.kind,content:s.content,changed:sceneChanged(project,s)})):undefined,
     sceneOrder: (project.workflowVersion||0)>=4 ? project.segments.map(s=>s.id) : undefined,

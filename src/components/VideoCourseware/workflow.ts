@@ -14,7 +14,7 @@ import { wukongFixture } from '../../data/videoCourseware/fixtures';
 import { defaultPlayback } from '../../data/videoCourseware/model';
 import { createFixture } from '../../data/videoCourseware/fixtures';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
-import { matchIpRoleByAlias, type IpStage } from '../../data/videoCourseware/ipRoles';
+import { autoResolvePromptAssets } from '../../data/videoCourseware/autoResolvePromptAssets';
 import { useConversationStore } from '../../store/conversationStore';
 import { useCoursewareStore } from '../../store/coursewareStore';
 import { useUIStore } from '../../store/uiStore';
@@ -87,8 +87,9 @@ export function confirmVideoPlan(id:string):boolean{
 }
 export function startVideoProject(conversationId:string,request:string,attachments:UploadedAttachment[],preferences:GenerationPreferences){
  const fixture=createFixture(request,attachments,preferences),id=`video-${conversationId}`;
- const matchedIp=matchIpRoleByAlias(request);
- const ipStage:IpStage|undefined=matchedIp?(request.includes('幼儿')?'preschool':request.includes('小高')?'upper':request.includes('小低')?'lower':matchedIp.defaultStage):undefined;
+ const resolved=autoResolvePromptAssets(request,attachments);
+ const matchedIp=resolved.matchedIp?.role;
+ const ipStage=resolved.matchedIp?.stage;
  const ipSpeakerIndex=matchedIp?(Math.max(0,fixture.speakers.findIndex(s=>s.role!=='narrator'))):-1;
  const speakers=fixture.speakers.map((s,idx)=>{
   if(matchedIp&&ipStage&&idx===ipSpeakerIndex){
@@ -96,8 +97,8 @@ export function startVideoProject(conversationId:string,request:string,attachmen
   }
   return {...s,voiceName:s.role==='narrator'&&preferences.voiceName?preferences.voiceName:s.voiceName,voiceId:s.role==='narrator'?preferences.voiceId:undefined,voiceLanguage:s.role==='narrator'?preferences.voiceLanguage:undefined};
  });
- const ipBindings=matchedIp&&ipStage?[{ipRoleId:matchedIp.id,stage:ipStage,tempVoice:matchedIp.voiceStatus!=='ready'}]:undefined;
- const project:VideoProject={id,conversationId,coursewareId:Date.now(),fixtureId:fixture.id,title:fixture.title,request,subject:fixture.subject,grade:fixture.grade,attachments,framework:fixture.framework,preferences,videoUse:'关键环节',speakers,ipBindings,chapters:makeOutline(fixture.segments),segments:fixture.segments.map(s=>({...s,content:initialSceneContent(s,fixture.id)})),assets:fixture.assets,phase:'planning',workflowVersion:5,readyAssetIds:[],composition:{...defaultPlayback,overlays:{},assetOverrides:{}},revision:0,resultMessages:[]};
+ const ipBindings=matchedIp&&ipStage?[{ipRoleId:matchedIp.id,stage:ipStage,tempVoice:false,voiceName:undefined}]:undefined;
+ const project:VideoProject={id,conversationId,coursewareId:Date.now(),fixtureId:fixture.id,title:fixture.title,request,subject:fixture.subject,grade:fixture.grade,attachments:resolved.attachments,framework:fixture.framework,preferences,videoUse:'关键环节',speakers,ipBindings,chapters:makeOutline(fixture.segments),segments:fixture.segments.map(s=>({...s,content:initialSceneContent(s,fixture.id)})),assets:fixture.assets,phase:'planning',workflowVersion:5,readyAssetIds:[],composition:{...defaultPlayback,overlays:{},assetOverrides:{}},revision:0,resultMessages:[]};
  useVideoCoursewareStore.getState().put(project);
  useConversationStore.getState().addUserMessage(conversationId,{text:request,attachments,generationPreferences:preferences});
  useConversationStore.getState().addAssistantMessage(conversationId,{videoProjectId:id,stage:'plan'},'video-courseware-workflow');
@@ -111,6 +112,13 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
   scenes:project.segments.map(scene=>({id:scene.id,title:scene.title})),
   chapters:project.chapters?.map(chapter=>({title:chapter.title,sceneIds:chapter.segmentIds}))||[],
   navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:true,
+  teacherToolsConfig:{
+   defaultPosition:composition.teacherToolsConfig?.defaultPosition||'bottom-right',
+   defaultExpanded:Boolean(composition.teacherToolsConfig?.defaultExpanded),
+   defaultSubtitles:composition.teacherToolsConfig?.defaultSubtitles??composition.subtitles!==false,
+   showSubtitlesToggle:composition.teacherToolsConfig?.showSubtitlesToggle!==false,
+   showNarrationToggle:composition.teacherToolsConfig?.showNarrationToggle!==false,
+  },
  }:undefined;
  return buildCoursewareShellHTML(project.workflowVersion===5?`${url}&hostNav=1`:url,{type:'wukong-studio-config',composition:runtimeSettings(project,composition)},navigation,'wukong-studio-pause');
 }

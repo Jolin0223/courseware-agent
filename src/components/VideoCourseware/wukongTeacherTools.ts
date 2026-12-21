@@ -20,7 +20,9 @@ export const wukongTeacherToolsCSS = `
 .tb-fold{width:56px;height:56px;margin:0 2px 0 4px;border:0;border-radius:50%;padding:0;background:transparent;box-shadow:none;color:#2b6b5d;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .tb-fold svg{width:30px;height:30px;pointer-events:none}
 .tb-fold:hover{background:rgba(17,118,101,.11)}
-#tools-bar.is-compact #tools-mute,#tools-bar.is-compact #tools-prev,#tools-bar.is-compact #tools-play,#tools-bar.is-compact #tools-next{display:none}
+#tools-bar.is-compact #tools-cc,#tools-bar.is-compact #tools-mute,#tools-bar.is-compact #tools-prev,#tools-bar.is-compact #tools-play,#tools-bar.is-compact #tools-next{display:none}
+#tools-bar.pos-bottom-left{left:32px;right:auto;bottom:28px}
+#tools-bar.pos-top-right{right:32px;top:28px;bottom:auto}
 #tools-shade{position:absolute;inset:0;pointer-events:auto;background:transparent}
 #tools-panel{position:absolute;display:flex;flex-direction:column;width:720px;max-height:660px;overflow:hidden;border:2px solid #b9dfd5;border-radius:26px;background:rgba(250,255,252,.97);box-shadow:0 16px 52px rgba(15,50,42,.26);pointer-events:auto}
 #tools-head{display:flex;align-items:center;padding:18px 24px;border-bottom:2px solid #dceee7;background:#edf8f4;flex-shrink:0}
@@ -45,6 +47,9 @@ export const wukongTeacherToolsMarkup = `<div id="teacher-tools" hidden>
   <span id="tools-grip" title="按住拖动工具栏" aria-hidden="true"></span>
   <button id="tools-menu" class="tb-btn" type="button" title="课程目录" aria-label="课程目录" aria-expanded="false" aria-controls="tools-panel">
    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>
+  </button>
+  <button id="tools-cc" class="tb-btn" type="button" title="关闭字幕" aria-label="字幕开关" aria-pressed="true">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.2 10.2a2 2 0 1 0 0 3.6M16.2 10.2a2 2 0 1 0 0 3.6"/></svg>
   </button>
   <button id="tools-mute" class="tb-btn" type="button" title="关闭旁白" aria-label="旁白开关" aria-pressed="true">
    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 5 6.5 9H3.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h3L11 19a1 1 0 0 0 1.6-.8V5.8A1 1 0 0 0 11 5z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>

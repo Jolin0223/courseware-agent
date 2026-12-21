@@ -29,8 +29,6 @@ import type { EditMessageDisplay, GenerationPreferences, UploadedAttachment } fr
 import { buildPreviewAnnotationPrompt, type PreviewAnnotationBatch } from '../../types/previewAnnotation';
 import HtmlTypeBadge from '../common/HtmlTypeBadge';
 import TeachingContentPicker from './TeachingContentPicker';
-import RoleIpPicker from './RoleIpPicker';
-import { getIpRoleById, IP_STAGE_LABELS, type IpRoleSpec, type IpStage } from '../../data/videoCourseware/ipRoles';
 import TeachingContentPreviewModal from './TeachingContentPreviewModal';
 import TeachingContentSummaryCard from './TeachingContentSummaryCard';
 import GenerationPreferencePicker from './GenerationPreferencePicker';
@@ -65,7 +63,7 @@ interface ChatInputProps {
 }
 
 const HOMEPAGE_CONTENT_MAX_WIDTH = 1080;
-const HOMEPAGE_INPUT_PLACEHOLDER = '例如：做一个颜色单词游戏，或者上传材料后描述你想怎么用';
+const HOMEPAGE_INPUT_PLACEHOLDER = '例如：用布布讲《甄女》小古文，或用盼盼讲人教版三上第一单元单词（系统自动匹配原文、词表发音与IP）';
 const HOMEPAGE_PLACEHOLDER_EXAMPLES = [
   HOMEPAGE_INPUT_PLACEHOLDER,
 ];
@@ -504,7 +502,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const [isFocused, setIsFocused] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
   const [teachingAttachments, setTeachingAttachments] = useState<UploadedAttachment[]>([]);
-  const [selectedIpRole, setSelectedIpRole] = useState<{ roleId: IpRoleSpec['id']; stage: IpStage } | null>(null);
   const [previewTeachingAttachmentId, setPreviewTeachingAttachmentId] = useState<string | null>(null);
   const [editingTeachingAttachment, setEditingTeachingAttachment] = useState<UploadedAttachment | null>(null);
   const [generationPreferences, setGenerationPreferences] = useState<GenerationPreferences>({
@@ -825,15 +822,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
         return;
       }
     }
-    const chosenRole = !discussing && selectedIpRole ? getIpRoleById(selectedIpRole.roleId) : undefined;
-    const ipRoleLine = chosenRole && !trimmed.includes(chosenRole.name)
-      ? `指定授课角色IP：${chosenRole.name}（${IP_STAGE_LABELS[selectedIpRole!.stage]}学段）`
-      : '';
     const requestText = [
       annotationPrompt,
       sceneEditPrompt,
       trimmed ? (annotationPrompt || sceneEditPrompt ? `直接描述的修改要求：${trimmed}` : trimmed) : '',
-      ipRoleLine,
       teachingContextLines.length ? `本次修改关联教学内容：${teachingContextLines.join('；')}` : '',
     ].filter(Boolean).join('\n\n');
     if ((!requestText && readyAttachments.length === 0) || disabled) return;
@@ -864,7 +856,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
     onTextChange?.('');
     setAttachedFiles([]);
     setTeachingAttachments([]);
-    setSelectedIpRole(null);
     if (!discussing) {setSceneEdits({}); setSceneEditImages({}); setScenePickerOpen(false);}
     setGenerationPreferences({
       visualStyleMode: 'smart',
@@ -875,7 +866,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       htmlModelId: 'gemini-3.1-pro',
       imageModelId: 'jimeng-5.0',
     });
-  }, [centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, selectedIpRole, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
+  }, [centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
 
   const applyHomepagePromptChip = useCallback((prompt: string, demoFixture?: 'wukong') => {
     const example = demoFixture === 'wukong' || prompt === VIDEO_EXAMPLE_PROMPT;
@@ -1717,14 +1708,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
                   setEditingTeachingAttachment(attachment);
                 }}
               />
-
-              {(centered ? effectiveFormat === 'video' : Boolean(currentVideo)) && (
-                <RoleIpPicker
-                  disabled={disabled}
-                  selected={selectedIpRole}
-                  onSelect={setSelectedIpRole}
-                />
-              )}
 
               {!(centered ? format === 'video' && videoAccessStatus !== 'denied' : Boolean(currentVideo || isDiscussionChat)) && <><span className="aug-toolbar-divider" />
               <GenerationPreferencePicker

@@ -5,8 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
-  BookOpen,
-  BookText,
   Check,
   ChevronDown,
   ChevronRight,
@@ -94,9 +92,7 @@ const cloudFiles = [
 ];
 
 const menuItems = [
-  { id: 'classic-text', icon: BookText, title: '从博文古诗文选篇', description: '复用教研原文、逐句译注与通假字注音' },
-  { id: 'cloud-pages', icon: CloudFolderIcon, title: '从云盘课件选页面', description: '提取指定页面的内容、风格或版式' },
-  { id: 'word-book', icon: BookOpen, title: '从双语词书选词', description: '围绕所选单词生成认读、听音、拼写或口语练习' },
+  { id: 'cloud-pages', icon: CloudFolderIcon, title: '从云盘课件选页面', description: '提取私有课件页面的内容、风格或版式' },
 ] as const;
 
 const createAttachment = (source: TeachingContentSource): UploadedAttachment => ({

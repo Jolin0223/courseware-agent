@@ -19,7 +19,14 @@ export interface VideoShot {
 export type WorkflowSnapshot = Pick<VideoProject,'assets'|'segments'|'speakers'|'shots'|'readyAssetIds'|'chapters'|'readySceneIds'|'readyPageIds'>;
 export interface SceneVersion { id:string; version:number; snapshot:WorkflowSnapshot; composition:PlaybackSettings; time:string; }
 export interface LessonFixture { id:string; title:string; subject:string; grade:string; request:string; attachments:UploadedAttachment[]; framework:RequirementFramework; segments:VideoSegment[]; speakers:Speaker[]; assets:MediaAsset[]; runtime?:string; }
-export interface PlaybackSettings { subtitles:boolean; soundEffects:boolean; showSceneNavigation?:boolean; overlays:Record<string,{offsetY:number;scale:number}>; assetOverrides:Record<string,string>; }
+export interface TeacherToolsConfig {
+  defaultPosition?: 'bottom-right' | 'bottom-left' | 'top-right';
+  defaultExpanded?: boolean;
+  defaultSubtitles?: boolean;
+  showSubtitlesToggle?: boolean;
+  showNarrationToggle?: boolean;
+}
+export interface PlaybackSettings { subtitles:boolean; soundEffects:boolean; showSceneNavigation?:boolean; teacherToolsConfig?:TeacherToolsConfig; overlays:Record<string,{offsetY:number;scale:number}>; assetOverrides:Record<string,string>; }
 export interface VideoPublicationTarget { id:string;name:string;currentVersion:string;urlLabel:string;resourceScope?:'group'|'school'|'personal';schoolName?:string;subject?:string; }
 export interface VideoPublicationStatus { publishTargetId?:string;isCurrentPublished?:boolean;isHistoricalPublished?:boolean;isRemoved?:boolean; }
 export interface SceneRevision {

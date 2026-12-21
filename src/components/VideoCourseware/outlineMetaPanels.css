@@ -222,3 +222,18 @@
 .omp-role-row .omp-role-actions{flex-wrap:wrap;max-width:100%;margin-left:auto}
 .omp-role-actions .omp-play:disabled{display:none}
 .omp-role-row .omp-role-title{flex-wrap:wrap}
+
+.omp-source{display:flex;align-items:center;flex-wrap:wrap;font-size:13px;line-height:1.65;color:#526680;margin:7px 0 15px}
+.omp-source>*{margin-right:7px}.omp-source span,.omp-source.is-warn{color:#99530c;margin-left:10px}
+.omp-source .omp-link{margin-left:12px}
+.vc-plan-body .omp-roles{margin:20px 0 8px;background:transparent;padding:0;border:none}
+.omp-roles .omp-role-row{flex-wrap:wrap}
+.omp-roles .omp-role-main{min-width:225px}
+.omp-roles .omp-role-actions{flex-wrap:wrap}
+
+.omp-word-modal{max-width:600px}
+.omp-word-check>div{background:#f2f8fc;padding:20px;border-radius:12px;color:#334b66}
+.omp-word-check b{display:block;margin-bottom:7px;font-size:18px}
+.vc-plan-body .omp-source{min-height:30px}
+.omp-preview-step{padding:15px 0;border-bottom:1px solid #e4edf2;line-height:1.7}
+.omp-preview-step p{margin:4px 0;color:#516781}

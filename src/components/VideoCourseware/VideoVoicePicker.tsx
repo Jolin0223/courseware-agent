@@ -79,8 +79,8 @@ export default function VideoVoicePicker({
  <button ref={trigger} className="vvp-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} disabled={disabled} onClick={show}>{triggerLabel}<ChevronDown size={13}/></button>
  {open&&createPortal(<div className="vvp-shade" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}>
  <div className="vvp-dropdown vvp-clean" role="dialog" aria-modal="true" tabIndex={-1} aria-label={'为'+name+'选择声音'} ref={box} id={id}>
- <div className="vvp-title"><strong>{context==='temporary'?name+' · 本课临时声音':'为'+name+'选择声音'}</strong><button type="button" className="vvp-close" aria-label="关闭声音选择" onClick={close}><X size={17}/></button></div>
- <p className="vvp-desc">{context==='temporary'?'官方声音暂不可用。选定后只用于本课，不改变角色的默认声音。':'先听一段示例，试听不会改动课件。'}</p>
+ <div className="vvp-title"><strong>{context==='temporary'?'为'+name+'更换配音':'为'+name+'选择声音'}</strong><button type="button" className="vvp-close" aria-label="关闭声音选择" onClick={close}><X size={17}/></button></div>
+ <p className="vvp-desc">{context==='temporary'?'使用通用声音为这个角色配音。更换只对本节课生效。':'先听一段示例，试听不会改动课件。'}</p>
  <div className="vvp-head"><div className="vvp-tabs">{[false,true].map(t=><button type="button" key={String(t)} className={all===t?'selected':''} aria-pressed={all===t} onClick={()=>{clear();setAll(t);setLanguage(lang);setCategory('all');setQuery('')}}>{t?'全部声音':'推荐'}</button>)}</div>
  {all?<label className="vvp-search"><Search size={15}/><input aria-label="搜索声音" placeholder="搜索名称或用途" value={query} onChange={e=>{clear();setQuery(e.target.value)}}/></label>:<small>{lang==='en-GB'?'英语':'普通话'} · {rows.length} 个推荐</small>}</div>
  {all&&<div className="vvp-categories">
@@ -99,7 +99,7 @@ export default function VideoVoicePicker({
  <label><input name={id} type="radio" checked={scope==='one'} onChange={()=>setScope('one')}/> 仅这一句</label>
  <label><input name={id} type="radio" checked={scope==='all'} onChange={()=>setScope('all')}/> {name}全部 {totalLineCount} 句</label></div>}
  {isPublished&&context==='line'&&<div className="vvp-sample-hint">若声音已在视频中，采用后需要重做关联镜头，画面可能变化。</div>}
- <div className="vvp-v2-foot"><small>{selected?'已选 · '+selected.name:'点击播放试听，点击名称选择'}</small><button type="button" className="vvp-gen-btn" disabled={!selected} onClick={()=>{if(selected){close();onRegenerate(selected,{scope:context==='line'?scope:'all'})}}}>{context==='line'?'生成试听':context==='temporary'?'仅本课使用':'确认更换'}</button></div>
+ <div className="vvp-v2-foot"><small>{selected?'已选 · '+selected.name:'点击播放试听，点击名称选择'}</small><button type="button" className="vvp-gen-btn" disabled={!selected} onClick={()=>{if(selected){close();onRegenerate(selected,{scope:context==='line'?scope:'all'})}}}>{context==='line'?'生成试听':'确认更换'}</button></div>
  </div></div>,document.body)}
  </>;
 }

@@ -1,3 +1,5 @@
+import { adaptLesson, resolveReading } from '../../data/videoCourseware/teachingPlan';
+import { videoVoices } from '../../data/videoCourseware/voiceCatalog';
 import {scheduleReview, carryReviewToSettingsVersion} from '../NextVersion/reviewState';
 import { enqueueScene, sceneGenerationIssues } from '../../data/videoCourseware/sceneJobs';
 import { advanceSceneRevisions } from './sceneRevisionActions';
@@ -87,29 +89,46 @@ export function confirmVideoPlan(id:string):boolean{
  return true;
 }
 export function startVideoProject(conversationId:string,request:string,attachments:UploadedAttachment[],preferences:GenerationPreferences){
- const fixture=createFixture(request,attachments,preferences),id=`video-${conversationId}`;
+ const includeSample=/雨字头|悟空借芭蕉扇/.test(request);
+ attachments=attachments.filter(a=>a.teachingSource?.type!=='classic-text'&&(includeSample||!a.id.startsWith('video-example-page-')));
+ const fixture=adaptLesson(createFixture(request,attachments,preferences),request,attachments),id=`video-${conversationId}`;
  const resolved=autoResolvePromptAssets(request,attachments);
  const roles=matchingRoles(request);
  const ipBindings=roles.map(role=>{
-  const official=releasedFor(role);
-  return {ipRoleId:role.id,stage:inferIpStageFromPrompt(request,role),voiceId:official?.id,voiceName:official?.name,tempVoice:false};
+  const fixed=releasedFor(role);
+  const fallback=videoVoices.find(v=>v.name===(role.id==='pax'?'小男孩':role.id==='dongdong'?'探索女孩':'萌趣角色'));
+  const official=fixed||(/只用官方|必须用原声|只用原声/.test(request)?undefined:fallback);
+  return {ipRoleId:role.id,stage:inferIpStageFromPrompt(request,role),voiceId:official?.id,voiceName:official?.name,tempVoice:!fixed&&!!official};
  });
  const speakers: VideoProject['speakers']=fixture.speakers.map(s=>({...s,voiceName:s.role==='narrator'&&preferences.voiceName?preferences.voiceName:s.voiceName,voiceId:s.role==='narrator'?preferences.voiceId:undefined,voiceLanguage:s.role==='narrator'?preferences.voiceLanguage:undefined}));
  const slots=speakers.filter(s=>s.role==='character');
  roles.forEach((role,i)=>{
    // A character that is explicitly silent only needs visual references.
    if(role.aliases.some(alias=>new RegExp(alias+'(?:只出镜|只出现|只做动作|不发声|不说话|没有台词|无台词|保持安静)','i').test(request.replace(/\s/g,''))))return;
-   const binding=ipBindings[i], voice=releasedFor(role);
+   const binding=ipBindings[i], voice=releasedFor(role)||videoVoices.find(v=>v.id===binding.voiceId);
    const base=slots[i];
    const speaker: VideoProject['speakers'][number]={id:base?.id||'ip-'+role.id,role:'character',name:role.name,ipRoleId:role.id,ipStage:binding.stage,voiceName:voice?.name||role.voiceStatusLabel,voiceId:voice?.id,voiceLanguage:voice?.language};
    if(base)speakers[speakers.indexOf(base)]=speaker;else speakers.push(speaker);
  });
+ if(fixture.id==='generic'){
+   for(let i=speakers.length-1;i>=0;i--){
+    const sp=speakers[i];
+    if(!sp.ipRoleId&&roles.length&&sp.role==='character'){speakers.splice(i,1);continue}
+    if(!sp.voiceId&&!sp.ipRoleId){
+     const v=videoVoices.find(x=>x.name===(sp.role==='narrator'?(fixture.subject==='英语'?'平静女声':'知性女声'):'暖心女声'));
+     if(v)Object.assign(sp,{voiceId:v.id,voiceName:v.name,voiceLanguage:v.language});
+    }
+   }
+ }
  const project:VideoProject={id,conversationId,coursewareId:Date.now(),fixtureId:fixture.id,title:fixture.title,request,subject:fixture.subject,grade:fixture.grade,attachments:resolved.attachments,framework:fixture.framework,preferences,videoUse:'关键环节',speakers,ipBindings,chapters:makeOutline(fixture.segments),segments:fixture.segments.map(s=>({...s,content:initialSceneContent(s,fixture.id)})),assets:fixture.assets,phase:'planning',workflowVersion:5,readyAssetIds:[],composition:{...defaultPlayback,overlays:{},assetOverrides:{}},revision:0,resultMessages:[]};
  useVideoCoursewareStore.getState().put(project);
  useConversationStore.getState().addUserMessage(conversationId,{text:request,attachments,generationPreferences:preferences});
  useConversationStore.getState().addAssistantMessage(conversationId,{videoProjectId:id,stage:'plan'},'video-courseware-workflow');
  useConversationStore.getState().setWaitingForUserAction(conversationId,false);
- useVideoCoursewareStore.getState().start(id,'plan');
+ if(fixture.id==='generic'&&!fixture.assets.length){
+  useVideoCoursewareStore.getState().update(id,{phase:'plan',job:undefined});
+  useConversationStore.getState().setWaitingForUserAction(conversationId,true);
+ }else useVideoCoursewareStore.getState().start(id,'plan');
 }
 export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSettings=project.composition){
  const url=runtimeURL(project,composition);if(!url)return '';
@@ -117,7 +136,7 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
   theme:'wukong' as const,
   scenes:project.segments.map(scene=>({id:scene.id,title:scene.title})),
   chapters:project.chapters?.map(chapter=>({title:chapter.title,sceneIds:chapter.segmentIds}))||[],
-  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:true,
+  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:false,
   teacherToolsConfig:{
    defaultPosition:composition.teacherToolsConfig?.defaultPosition||'bottom-right',
    defaultExpanded:Boolean(composition.teacherToolsConfig?.defaultExpanded),
@@ -126,7 +145,7 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
    showNarrationToggle:composition.teacherToolsConfig?.showNarrationToggle!==false,
   },
  }:undefined;
- return buildCoursewareShellHTML(project.workflowVersion===5?`${url}&hostNav=1`:url,{type:'wukong-studio-config',composition:runtimeSettings(project,composition)},navigation,'wukong-studio-pause');
+ return buildCoursewareShellHTML(navigation?`${url}&hostNav=1&hostTools=13`:url,{type:'wukong-studio-config',composition:runtimeSettings(project,composition)},navigation,'wukong-studio-pause');
 }
 function coursewareFor(p:VideoProject,html:string):Courseware{return {id:p.coursewareId,title:p.title,subject:p.subject,grade:p.grade,type:'视频互动课件',author:'我',publishTime:new Date().toLocaleString('sv-SE'),views:0,favorites:0,likes:0,isOwn:true,isPublished:false,resourceScope:'personal',videoProjectId:p.id,thumbnail:p.assets.find(a=>a.id==='cover')?.url,htmlContent:html};}
 export function finishVideoProject(id:string,composition?:PlaybackSettings,note?:string,sourceMessageId?:string,settingsOnly?:boolean){
@@ -145,9 +164,12 @@ export function finishVideoProject(id:string,composition?:PlaybackSettings,note?
 export function restoreVideoConversations(){
  const projects=Object.values(useVideoCoursewareStore.getState().projects);
  const conv=useConversationStore.getState();
+ const reviewKeys=['outline','words','scenes','preview','discussion'];
+ const labels=['布布 · 《甄女》','盼盼 · 英语单词','雨字头 · 场景方案','雨字头 · 课堂预览','雨字头 · 讨论方案'];
+ const sampleLabel=(id:string)=>labels[reviewKeys.findIndex(k=>localStorage.getItem('courseware-review-v13-'+k)===id)];
  const missing=projects.filter(p=>!conv.conversations.some(c=>c.id===p.conversationId));
  if(!missing.length)return;
- const restored=missing.map(p=>({id:p.conversationId,title:p.title,createdAt:new Date().toLocaleString('sv-SE'),isPinned:false,isGenerating:false,waitingForUserAction:['plan','materials-review','assets-review'].includes(p.phase),coursewareId:p.revision?p.coursewareId:undefined,messages:[{id:`${p.id}-user`,role:'user',type:'text',content:{text:p.request,attachments:p.attachments,generationPreferences:p.preferences},timestamp:new Date()},{id:`${p.id}-workflow`,role:'assistant',type:'video-courseware-workflow',content:{videoProjectId:p.id,stage:'plan'},timestamp:new Date()},...(p.readyAssetIds.length||p.job?.kind==='assets'||p.job?.kind==='video-plan'?[{id:`${p.id}-assets`,role:'assistant',type:'video-courseware-workflow',content:{videoProjectId:p.id,stage:'assets',runId:p.workflowRuns?.assets},timestamp:new Date()}]:[]),...(p.resultMessages.length||p.job?.kind==='video'||p.job?.kind==='assembly'?[{id:`${p.id}-production`,role:'assistant',type:'video-courseware-workflow',content:{videoProjectId:p.id,stage:'production',runId:p.workflowRuns?.production},timestamp:new Date()}]:[]),...p.resultMessages.map(r=>({id:r.id,role:'assistant',type:'courseware-result',timestamp:new Date(r.time),content:{title:p.title,coursewareId:p.coursewareId,version:`v${r.version}`,htmlContent:r.html,generationPreferences:p.preferences,videoProjectId:p.id}}))] as ConversationMessage[]}));
+ const restored=missing.map(p=>({id:p.conversationId,title:sampleLabel(p.conversationId)||p.title,createdAt:new Date().toLocaleString('sv-SE'),isPinned:false,isGenerating:false,waitingForUserAction:['plan','materials-review','assets-review'].includes(p.phase),coursewareId:p.revision?p.coursewareId:undefined,messages:[{id:`${p.id}-user`,role:'user',type:'text',content:{text:p.request,attachments:p.attachments.filter(a=>a.teachingSource?.type!=='classic-text'&&!a.id.startsWith('auto-')&&(!a.id.startsWith('video-example-page-')||p.fixtureId==='wukong')),generationPreferences:p.preferences},timestamp:new Date()},{id:`${p.id}-workflow`,role:'assistant',type:'video-courseware-workflow',content:{videoProjectId:p.id,stage:'plan'},timestamp:new Date()},...(p.readyAssetIds.length||p.job?.kind==='assets'||p.job?.kind==='video-plan'?[{id:`${p.id}-assets`,role:'assistant',type:'video-courseware-workflow',content:{videoProjectId:p.id,stage:'assets',runId:p.workflowRuns?.assets},timestamp:new Date()}]:[]),...(p.resultMessages.length||p.job?.kind==='video'||p.job?.kind==='assembly'?[{id:`${p.id}-production`,role:'assistant',type:'video-courseware-workflow',content:{videoProjectId:p.id,stage:'production',runId:p.workflowRuns?.production},timestamp:new Date()}]:[]),...p.resultMessages.map(r=>({id:r.id,role:'assistant',type:'courseware-result',timestamp:new Date(r.time),content:{title:p.title,coursewareId:p.coursewareId,version:`v${r.version}`,htmlContent:r.html,generationPreferences:p.preferences,videoProjectId:p.id}}))] as ConversationMessage[]}));
  for(const conversation of restored){
   const p=projects.find(p=>p.conversationId===conversation.id)!;
   if(!p.workflowEvents?.length)continue;
@@ -244,7 +266,7 @@ export function useVideoJobs(){
 
 export function confirmOutline(id:string):boolean {
  const store=useVideoCoursewareStore.getState(),p=store.projects[id];
- if(p.phase!=='plan'||outlineIssues(p).length)return false;
+ if(p.phase!=='plan'||outlineIssues(p).length||resolveReading(p.request).question||p.attachments.some(a=>a.teachingSource?.classicText?.lines.some(l=>l.conflict&&!l.conflict.resolved))||p.ipBindings?.some(b=>!b.voiceId&&p.speakers.some(s=>s.ipRoleId===b.ipRoleId)))return false;
  store.update(id,compileOutline(p));
  useConversationStore.getState().addUserMessage(p.conversationId,'教学大纲已确认，开始规划场景并准备图片和音频。');
  ensureWorkflowMessage(store.projects[id],'assets');

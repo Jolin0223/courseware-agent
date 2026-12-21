@@ -1286,14 +1286,14 @@ function UserMessage({
   const [longTextExpanded, setLongTextExpanded] = useState(false);
   const [playwayPromptOpen, setPlaywayPromptOpen] = useState(false);
   const message = typeof content === 'string' ? { text: content } : content;
-  const images = message.attachments?.filter(file => file.type === 'image') || [];
+  const images = message.attachments?.filter(file => file.type === 'image' && (!file.id.startsWith('video-example-page-')||/雨字头|悟空借芭蕉扇/.test(message.text||''))) || [];
   const annotationImages = images.filter(file => file.id.startsWith('annotation-'));
   const sceneEdits = message.sceneEdits || [];
   const sceneAttachmentIds = new Set(sceneEdits.flatMap(edit => edit.attachmentIds));
   const regularImages = images.filter(file => !file.id.startsWith('annotation-') && !sceneAttachmentIds.has(file.id));
   const documents = message.attachments?.filter(file => file.type === 'document') || [];
   const htmlAttachments = message.attachments?.filter(file => file.type === 'html') || [];
-  const teachingAttachments = message.attachments?.filter(file => Boolean(file.teachingSource)) || [];
+  const teachingAttachments = message.attachments?.filter(file => Boolean(file.teachingSource) && file.teachingSource?.type!=='classic-text' && !file.id.startsWith('auto-')) || [];
   const selectedGenerationMode = getGenerationModeByModels(
     message.generationPreferences?.htmlModelId,
     message.generationPreferences?.imageModelId,

@@ -1,116 +1,49 @@
 import {useNextVersion} from './state';
 import { useConversationStore } from '../../store/conversationStore';
-import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
+import { useVideoComposer, useVideoCoursewareStore } from '../../store/videoCoursewareStore';
 import { useCoursewareStore } from '../../store/coursewareStore';
 import { useUIStore } from '../../store/uiStore';
 import { wukongFixture } from '../../data/videoCourseware/fixtures';
 import { buildVideoShots } from '../../data/videoCourseware/planning';
-import { startVideoProject, finishVideoProject, ensureWorkflowMessage } from '../VideoCourseware/workflow';
+import { startVideoProject, finishVideoProject, ensureWorkflowMessage, restoreVideoConversations } from '../VideoCourseware/workflow';
 import { createWindowClone, resolveVideoCloneSnapshot } from '../../utils/cloneWindow';
-let review1222Run: Promise<void> | null = null;
-export async function openReview1222Demo(cancelled:()=>boolean, step:'outline'|'scenes'|'preview'='outline'){
+// A review deep link opens a single deterministic sample. Never seed other lessons or overwrite a teacher's project.
+export async function openReview1222Demo(cancelled:()=>boolean,step:'outline'|'words'|'home'|'scenes'|'preview'|'discussion'='outline'){
  await Promise.resolve();
  if(!useVideoCoursewareStore.persist.hasHydrated())await new Promise<void>(resolve=>{const stop=useVideoCoursewareStore.persist.onFinishHydration(()=>{stop();resolve();});});
  if(cancelled())return;
- if(review1222Run){
-  await review1222Run;
-  if(cancelled())return;
+ restoreVideoConversations();
+ if(step==='home'){
+  useVideoComposer.getState().setFormat('video');useNextVersion.getState().setMode('new','discuss');
+  useConversationStore.getState().setActiveConversation(null);useUIStore.getState().closePreview();return;
  }
- const applyState=()=>{
-  const chat=useConversationStore.getState(),store=useVideoCoursewareStore.getState();
-  // Only the supplied finished lesson has real video and scene assets.
-  const targetTitle=step==='outline'?'小低布布 · 妙笔《甄女》':'雨字头的秘密 · 视频课件';
-  const existingActive=chat.conversations.find(c=>c.title===targetTitle);
-  if(existingActive){
-   chat.setActiveConversation(existingActive.id);
-   const existingProj=Object.values(store.projects).find(p=>p.conversationId===existingActive.id);
-   if(existingProj){
-    if(step==='preview'&&existingProj.coursewareId){
-     if(!existingProj.resultMessages.length){
-      store.update(existingProj.id,{shots:buildVideoShots(existingProj),job:undefined,phase:'ready',outlineConfirmed:true,readyAssetIds:existingProj.assets.filter(a=>a.url).map(a=>a.id),readySceneIds:existingProj.segments.map(s=>s.id),readyPageIds:existingProj.segments.filter(s=>s.kind!=='video').map(s=>s.id)});
-      finishVideoProject(existingProj.id);
-     }
-     store.update(existingProj.id,{phase:'ready',job:undefined});
-     useUIStore.getState().openPreview(existingProj.coursewareId,'v1');
-    }else if(step==='scenes'){
-     store.update(existingProj.id,{shots:buildVideoShots(existingProj),job:undefined,phase:'assets-review',outlineConfirmed:true,readyAssetIds:existingProj.assets.filter(a=>a.url).map(a=>a.id)});
-     if(!useVideoCoursewareStore.getState().projects[existingProj.id]?.workflowRuns?.assets)ensureWorkflowMessage(useVideoCoursewareStore.getState().projects[existingProj.id],'assets');
-     useUIStore.getState().closePreview();
-    }else{
-     store.update(existingProj.id,{phase:'plan',job:undefined});
-     useUIStore.getState().closePreview();
-    }
-   }
-   useUIStore.getState().setSidebarCollapsed(false);
-   return true;
-  }
-  return false;
- };
- if(applyState())return;
- let release!:()=>void;
- review1222Run=new Promise<void>(r=>{release=r;});
- try{
+ const prepared=['preview','scenes','discussion'].includes(step);
+ const request=prepared?wukongFixture.request:step==='words'?'用盼盼带三年级学人教版上册第一单元英语单词，只教 book 和 ruler，配标准英音。':'用小低布布讲解妙笔三年级秋《甄女》，保留原文，讲清句意和通假字。';
+ const key='courseware-review-v13-'+step;
  const chat=useConversationStore.getState(),store=useVideoCoursewareStore.getState();
- // Also ensure a ready wukong lesson sits in the sidebar for quick switching
- const readyCid=chat.createNewConversation('雨字头的秘密 · 视频课件');
- startVideoProject(readyCid,wukongFixture.request,wukongFixture.attachments,{contentFormat:'video'});
- const readyId=`video-${readyCid}`,rp=useVideoCoursewareStore.getState().projects[readyId];
- store.update(readyId,{shots:buildVideoShots(rp),job:undefined,phase:'ready',readyAssetIds:rp.assets.filter(a=>a.url).map(a=>a.id),readySceneIds:rp.segments.map(s=>s.id),readyPageIds:rp.segments.filter(s=>s.kind!=='video').map(s=>s.id)});
- finishVideoProject(readyId);
- chat.renameConversation(readyCid,'雨字头的秘密 · 视频课件');
-
- // Also ensure a bilingual word-book auto-matched lesson sits in the sidebar for quick switching
- const enCid=chat.createNewConversation('盼盼 · 人教三上 Unit 1');
- startVideoProject(enCid,'用盼盼做一个讲人教版三年级上册第一单元单词的视频互动课件，配标准英音。',[],{contentFormat:'video'});
- const enId=`video-${enCid}`;
- const english=useVideoCoursewareStore.getState().projects[enId];
- const reviewOutline=(proj:typeof english,text:string[][])=>({
-  framework:{...proj.framework,userRequirement:proj.request,designStyle:'大字号、短句，围绕主角与学习内容组织画面'},
-  chapters:proj.chapters?.map((c,i)=>{const [title,content]=text[i]||text[text.length-1];return {...c,title,content,sourceContent:content}})
- });
- store.update(enId,{...reviewOutline(english,[
-  ['认识新朋友','盼盼邀请大家走进第一单元，观察图片并说出已经认识的单词。'],
-  ['听一听，跟着读','按本单元词表播放教研提供的标准发音。盼盼在词与词之间提示跟读。'],
-  ['听音找图','先听标准发音，再选择图片。作答前隐藏答案文字。'],
-  ['在情境中运用','盼盼给出生活情境，邀请学生用本单元词汇作答。'],
-  ['回顾所学','用本单元词表回顾重点读音。'],
-  ['课堂小结','选一个刚学的词，给同桌口头造句。']
- ]),title:'盼盼 · 人教三上 Unit 1',phase:'plan',job:undefined});
- chat.renameConversation(enCid,'盼盼 · 人教三上 Unit 1');
-
- // Active lesson: 小低布布 · 《甄女》小古文（纯自然语言自动匹配古诗文与 IP，无须手工挂载）
- const cid=chat.createNewConversation('小低布布 · 妙笔《甄女》');
- startVideoProject(cid,'用小低布布做一个讲《甄女》小古文的视频互动课件，讲清通假字和句意。',[],{contentFormat:'video'});
- const id=`video-${cid}`,p=useVideoCoursewareStore.getState().projects[id];
- const basePatch={
-  ...reviewOutline(p,[
-   ['走近《甄女》','布布带着问题入场，邀请学生观察题目、猜测故事。'],
-   ['听读原文','按教材核准的原文逐句朗读，学生跟随字幕感受停顿。'],
-   ['读准关键字','对照教研注音与释义理解重点字。只讲教材已标注的通假字。'],
-   ['理解句意','学生先试说句意，再对照核准译文，找出人物和行动。'],
-   ['复述故事','布布邀请学生用自己的话复述，回顾易读错的字。'],
-   ['课堂小结','说说帮助你读懂文章的一个关键词。']
-  ]),
-  title:'小低布布 · 妙笔《甄女》',
- };
- store.update(id,{...basePatch,phase:'plan',job:undefined});
- chat.renameConversation(cid,'小低布布 · 妙笔《甄女》');
- applyState();
- }finally{
-  review1222Run=null;
-  release();
+ const title=prepared?step==='preview'?'雨字头 · 课堂预览':step==='discussion'?'雨字头 · 讨论方案':'雨字头 · 场景方案':step==='words'?'盼盼 · 英语单词':'布布 · 《甄女》';
+ const old=localStorage.getItem(key)||'';
+ const saved=store.projects['video-'+old];
+ const resume=saved?.request===request&&chat.conversations.some(x=>x.id===old);
+ const cid=resume?old:chat.createNewConversation(title);
+ if(!resume){
+  startVideoProject(cid,request,prepared?wukongFixture.attachments:[],{contentFormat:'video'});
+  localStorage.setItem(key,cid);
+ }else chat.setActiveConversation(cid);
+ const id='video-'+cid,p=useVideoCoursewareStore.getState().projects[id];
+ if(prepared&&!resume){
+  store.update(id,{shots:buildVideoShots(p),job:undefined,phase:step==='scenes'?'assets-review':'ready',outlineConfirmed:true,readyAssetIds:p.assets.filter(a=>a.url).map(a=>a.id),readySceneIds:p.segments.map(s=>s.id),readyPageIds:p.segments.filter(s=>s.kind!=='video').map(s=>s.id)});
+  if(step==='scenes')ensureWorkflowMessage(useVideoCoursewareStore.getState().projects[id],'assets');
+  else finishVideoProject(id);
  }
+ if(step==='discussion')useNextVersion.getState().setMode(cid,'discuss');
+ if(step==='preview')useUIStore.getState().openPreview(p.coursewareId,'v1');
+ else useUIStore.getState().closePreview();
+ if(!resume)chat.renameConversation(cid,title);
+ useUIStore.getState().setSidebarCollapsed(false);
 }
-export async function openNextVersionDemo(cancelled:()=>boolean, discussion=false){
- await Promise.resolve();
- if(!useVideoCoursewareStore.persist.hasHydrated())await new Promise<void>(resolve=>{const stop=useVideoCoursewareStore.persist.onFinishHydration(()=>{stop();resolve();});});
- if(cancelled())return;
- const chat=useConversationStore.getState(),store=useVideoCoursewareStore.getState();
- const cid=chat.createNewConversation('雨字头的秘密 · 视频课件');
- startVideoProject(cid,wukongFixture.request,wukongFixture.attachments,{contentFormat:'video'});
- const id=`video-${cid}`,p=useVideoCoursewareStore.getState().projects[id];
- store.update(id,{shots:buildVideoShots(p),job:undefined,phase:'ready',readyAssetIds:p.assets.filter(a=>a.url).map(a=>a.id),readySceneIds:p.segments.map(s=>s.id),readyPageIds:p.segments.filter(s=>s.kind!=='video').map(s=>s.id)});
- finishVideoProject(id);if(discussion)useNextVersion.getState().setMode(cid,'discuss');chat.renameConversation(cid,'雨字头的秘密 · 视频课件');useUIStore.getState().closePreview();useUIStore.getState().setSidebarCollapsed(false);
+export async function openNextVersionDemo(cancelled:()=>boolean,discussion=false){
+ return openReview1222Demo(cancelled,discussion?'discussion':'scenes');
 }
 
 export async function openVideoCloneDemo(cancelled:()=>boolean, cloneImmediately=true){

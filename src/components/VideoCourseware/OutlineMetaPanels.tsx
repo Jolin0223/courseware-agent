@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, BookText, CheckCircle2, Eye, Play, Square, Volume2 } from 'lucide-react';
-import type { ClassicTextItem } from '../../types';
+import { BookText, Eye, Play, Square, Volume2 } from 'lucide-react';
+import { resolveReading } from '../../data/videoCourseware/teachingPlan';
 import { IP_ROLES, IP_STAGE_LABELS, releasedFor, type IpRoleSpec, type IpStage } from '../../data/videoCourseware/ipRoles';
 import type { VideoProject } from '../../data/videoCourseware/model';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
@@ -10,86 +10,16 @@ import './outlineMetaPanels.css';
 
 export function TextbookEvidenceBar({ project }: { project: VideoProject }) {
   const [open, setOpen] = useState(false);
-  const classicAttachment = project.attachments.find(a => a.teachingSource?.type === 'classic-text' && a.teachingSource.classicText);
-  const wordAttachment = project.attachments.find(a => a.teachingSource?.type === 'word-book');
-  const classic: ClassicTextItem | undefined = classicAttachment?.teachingSource?.classicText;
-  const wordItems = wordAttachment?.teachingSource?.wordItems || [];
-
-  if (!classic && !wordAttachment) return null;
-
-  return (
-    <div className={`omp-bar ${classic?.status === 'conflict' ? 'is-warn' : ''}`}>
-      <div className="omp-bar-left">
-        <BookText size={15} />
-        {classic ? (
-          <span>
-            <b>已自动匹配教研内容：</b>{classic.book} · {classic.grade}{classic.term}《{classic.title}》（{classic.version}）
-            {classic.status === 'conflict'
-              ? <em className="omp-pill warn"><AlertTriangle size={11} />含字形差异待核</em>
-              : <em className="omp-pill ok"><CheckCircle2 size={11} />原文逐字锁定</em>}
-          </span>
-        ) : (
-          <span>
-            <b>已自动匹配教研内容：</b>{wordAttachment!.teachingSource!.summary}
-            <em className="omp-pill ok"><CheckCircle2 size={11} />词表与标准发音已挂载</em>
-          </span>
-        )}
-      </div>
-      {classic ? (
-        <button type="button" className="omp-link" onClick={() => setOpen(true)}>
-          查看原文与译注
-        </button>
-      ) : wordItems.length > 0 ? (
-        <button type="button" className="omp-link" onClick={() => setOpen(true)}>
-          查看词表与发音
-        </button>
-      ) : null}
-      {open && !classic && wordItems.length > 0 && (
-        <VideoModal title={`${wordAttachment!.teachingSource!.name} · 标准单词与发音`} onClose={() => setOpen(false)}>
-          <div className="omp-classic-modal">
-            <p className="omp-classic-meta">由系统从老师提示词自动检索教研双语词书；单词示范、点读与听辨题干优先直接引用标准示范发音。</p>
-            <div className="omp-word-grid">
-              {wordItems.map(item => (
-                <article key={item.id} className="omp-word-card">
-                  <div>
-                    <strong>{item.word}</strong>
-                    {item.phonetic && <span className="omp-pinyin">{item.phonetic}</span>}
-                  </div>
-                  <p>{item.meaning || '教材标准词'}</p>
-                  <em className="omp-pill ok"><Volume2 size={11} />标准英音就绪</em>
-                </article>
-              ))}
-            </div>
-          </div>
-        </VideoModal>
-      )}
-      {open && classic && (
-        <VideoModal title={`${classic.book}·${classic.grade}${classic.term}《${classic.title}》`} onClose={() => setOpen(false)}>
-          <div className="omp-classic-modal">
-            <p className="omp-classic-meta">{classic.version} ｜ 标为原文引用的字幕、朗读和题目须逐字照用；课堂引导语可创作。</p>
-            {classic.lines.map(line => (
-              <article key={line.index} className="omp-classic-line">
-                <div>
-                  <span className="omp-line-no">第 {line.index} 句</span>
-                  {line.pinyin && <span className="omp-pinyin">注音：{line.pinyin}</span>}
-                </div>
-                <strong>{line.text}</strong>
-                {line.translation && <p><b>译文：</b>{line.translation}</p>}
-                {line.notes?.length ? <p><b>注释：</b>{line.notes.join('　')}</p> : null}
-                {line.conflict && (
-                  <div className={`omp-diff ${line.conflict.resolved ? 'ok' : 'warn'}`}>
-                    <b>{line.conflict.resolved ? '来源差异已核对定稿' : '来源不一致（确认前暂停生成该句）'}</b>
-                    <div>{line.conflict.sourceA}：{line.conflict.textA}</div>
-                    <div>{line.conflict.sourceB}：{line.conflict.textB}</div>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        </VideoModal>
-      )}
-    </div>
-  );
+  const source=project.attachments.find(a=>a.teachingSource?.type==='word-book')?.teachingSource;
+  const hit=resolveReading(project.request);
+  const b=hit.book;
+  if(hit.question)return <p className="omp-source is-warn">{hit.question}</p>;
+  if(b)return <div className="omp-source"><BookText size={14}/> {b.book} · {b.grade}{b.term}《{b.title}》{b.lines.some(l=>l.conflict&&!l.conflict.resolved)&&<span>第三句有一处字形待教研核对，可先看教学方案。</span>}</div>;
+  if(!source)return null;
+  return <div className="omp-source"><BookText size={14}/>{source.wordBook?.book || source.name} · {source.unit} · {source.wordItems?.length} 个词
+    <button type="button" className="omp-link" onClick={()=>setOpen(true)}>查看词表</button>
+    {open&&<VideoModal title="本课词表" className="omp-word-modal" onClose={()=>setOpen(false)}><div className="omp-word-grid omp-word-check">{source.wordItems?.map(w=><div key={w.id}><b>{w.word}</b> {w.phonetic} {w.meaning}</div>)}</div></VideoModal>}
+  </div>;
 }
 
 export function RoleVoiceConfirmPanel({
@@ -152,7 +82,7 @@ export function RoleVoiceConfirmPanel({
     const nextBindings = (project.ipBindings || []).map(b => b.ipRoleId === ipRoleId ? { ...b, voiceId, voiceName, tempVoice: true } : b);
     const nextSpeakers = project.speakers.map(s => s.ipRoleId === ipRoleId ? { ...s, voiceId, voiceName, voiceLanguage } : s);
     store.update(project.id, { ipBindings: nextBindings, speakers: nextSpeakers });
-    setNotice(`已为本课暂选临时声音「${voiceName}」，不会修改官方 IP 音色库。`);
+    setNotice(`本节课使用「${voiceName}」配音。`);
   };
 
   return (
@@ -175,13 +105,13 @@ export function RoleVoiceConfirmPanel({
             <div className="omp-role-main">
               <div className="omp-role-title">
                 <b>{role.name}</b>
-                <span className="omp-pill ip">官方 IP · {role.system}</span>
+
                 <span className={`omp-pill ${silent || temporary || released ? 'ok' : 'warn'}`}>
-                  {silent ? '本课无台词' : temporary ? `本课临时声音 · ${binding.voiceName}` : released ? `官方声音 · ${released.name}` : role.voiceStatusLabel}
+                  {silent ? '本课无台词' : temporary ? `通用配音 · ${binding.voiceName}` : released ? `官方声音 · ${released.name}` : role.voiceStatusLabel}
                 </span>
               </div>
               <p className="omp-role-desc">
-                <b>{IP_STAGE_LABELS[binding.stage]}</b> · 正面、侧面和背面已匹配。{silent ? '本课只使用角色形象。' : temporary ? '本课沿用选定的声音。' : released ? '全课沿用同一声音。' : role.voiceNote}
+                {silent ? '本课只使用角色形象。' : temporary ? '固定声音暂不可用。本节使用通用配音，可试听或更换。' : released ? '全课沿用同一声音。' : role.voiceNote}
               </p>
             </div>
             <div className="omp-role-actions">
@@ -197,12 +127,12 @@ export function RoleVoiceConfirmPanel({
                 <Eye size={14} />三视图
               </button>
               {!silent&&sample&&<button type="button" className={playingId===role.id?'omp-play is-playing':'omp-play'} onClick={()=>togglePlay(role.id,sample,binding.voiceName)} aria-label={'试听'+role.name+'当前声音'}>{playingId===role.id?<Square size={11}/>:<Play size={12} fill="currentColor"/>}</button>}
-              {!silent && !readOnly && !released && (
+              {!silent && !readOnly && !released && !/只用官方|必须用原声|只用原声/.test(project.request) && (
                 <VideoVoicePicker
                   context="temporary" preferredLanguage={role.id==='pax'?'en-GB':'zh-CN'} selectedVoice={binding.voiceId}
                   assetName={role.name}
                   speakerName={role.name}
-                  triggerLabel={temporary ? '换声音' : '选临时声音'}
+                  triggerLabel="更换"
                   onRegenerate={v => applyVoiceToBinding(role.id, v.id, v.name, v.language)}
                 />
               )}
@@ -211,7 +141,7 @@ export function RoleVoiceConfirmPanel({
         );
       })}
 
-      {project.speakers.filter(s => !s.ipRoleId).slice(0, 2).map(s => (
+      {project.speakers.filter(s => !s.ipRoleId && (!bindings.length || s.role!=='narrator' || project.segments.some(x=>x.dialogue&&x.speakerId===s.id))).map(s => (
         <div key={s.id} className="omp-role-row is-compact">
           <div className="omp-avatar-text">{s.name.slice(0, 1)}</div>
           <div className="omp-role-main">

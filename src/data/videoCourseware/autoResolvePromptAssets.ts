@@ -94,32 +94,30 @@ export const AUTO_WORDBOOK_CATALOG: AutoWordBookUnit[] = [
 export function matchClassicTextFromPrompt(text: string): ClassicTextItem | undefined {
   const q = text.trim();
   if (!q) return undefined;
-  const approved = CLASSIC_TEXT_CATALOG.filter(item => item.status === 'approved');
-  const titleHit = approved.filter(item => q.includes(item.title));
-  if (!titleHit.length) return undefined;
-  if (q.includes('人教')) {
-    return titleHit.find(item => item.book.includes('人教')) || titleHit[0];
-  }
-  if (q.includes('妙笔')) {
-    return titleHit.find(item => item.book.includes('妙笔')) || titleHit[0];
-  }
-  return titleHit[0];
+  const hits=CLASSIC_TEXT_CATALOG.filter(x=>x.status==='approved'&&(q.includes(x.title)||q.includes(x.lines[0].text.slice(0,5)))&&(!q.includes('人教')||x.book.includes('人教'))&&(!q.includes('妙笔')||x.book==='妙笔')&&!q.includes('书香'));
+  return hits.length===1?hits[0]:undefined;
 }
 
+function requestedWords(text:string,unit?:AutoWordBookUnit){
+ if(!unit||!/只[用讲教选]|仅[用讲教选]|只要/.test(text))return unit;
+ const part=text.split(/只[用讲教选]|仅[用讲教选]|只要/).pop()!.toLowerCase();
+ const words=unit.words.filter(w=>new RegExp('(?:^|[^a-z])'+w.word+'(?![a-z]'+(w.word==='pencil'?'| box':'')+')').test(part));
+ return words.length?{...unit,words}:undefined;
+}
 export function matchWordBookFromPrompt(text: string): AutoWordBookUnit | undefined {
   const q = text.toLowerCase();
   const wantsEnglishUnit =
     /(单词|词汇|词书|英语|英音|人教|pep|pu1|unit\s*1|第一单元|上学期|上册)/i.test(text);
-  if (!wantsEnglishUnit) return undefined;
+  if (!wantsEnglishUnit||!/(词书|单词|词汇|英语|英音|pep|pu1|unit|文具)/i.test(q)||!/(第一单元|unit\s*1\b|文具|classroom|family)/i.test(q)||/下册|unit\s*[2-9]|第[二三四五六]单元/.test(q)) return undefined;
   // Ignore pure Chinese classic-text requests that don't mention English/unit
   if (/古诗|古文|小古文|甄女|静夜思|咏鹅/.test(text) && !/(单词|词汇|词书|英语|unit|pep|pu1)/i.test(text)) {
     return undefined;
   }
-  if (/二年级|二上|家庭|family/.test(text)) return AUTO_WORDBOOK_CATALOG.find(u => u.id === 'renjiao1-g2a-u1');
-  if (/一年级|一上/.test(text) && /人教/.test(text)) return AUTO_WORDBOOK_CATALOG.find(u => u.id === 'renjiao1-g1a-u1');
-  if (/pu1|双语|classroom/.test(text.toLowerCase())) return AUTO_WORDBOOK_CATALOG.find(u => u.id === 'bilingual-pu1-u1');
-  if (/人教|pep|三上|三年级|第一单元|unit\s*1|上学期|上册|文具/.test(q)) {
-    return AUTO_WORDBOOK_CATALOG.find(u => u.id === 'pep-g3a-u1');
+  if (/二年级|二上|家庭|family/.test(text)) return requestedWords(text,AUTO_WORDBOOK_CATALOG.find(u => u.id === 'renjiao1-g2a-u1'));
+  if (/一年级|一上/.test(text) && /人教/.test(text)) return requestedWords(text,AUTO_WORDBOOK_CATALOG.find(u => u.id === 'renjiao1-g1a-u1'));
+  if (/pu1|双语|classroom/.test(text.toLowerCase())) return requestedWords(text,AUTO_WORDBOOK_CATALOG.find(u => u.id === 'bilingual-pu1-u1'));
+  if (/三上|三年级/.test(q)&&/人教|pep/.test(q)) {
+    return requestedWords(text,AUTO_WORDBOOK_CATALOG.find(u => u.id === 'pep-g3a-u1'));
   }
   return undefined;
 }

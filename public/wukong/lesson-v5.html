@@ -689,13 +689,68 @@ applyStudioConfig=function(input){
  if(Array.isArray(input.audioPlans)){pauseCues();cuePlayers.clear();plannedAudio=input.audioPlans;}
 };
 applyStudioConfig(studioConfig);
+const teacherMode=studioParams.get('hostTools')==='13';
+function activeTrack(){
+ const v=['introVideo','missionVideo','outroVideo','moveInviteVideo'].map($).find(x=>x&&x.offsetParent!==null&&x.getAttribute('src'));
+ return v||(voice.getAttribute('src')?voice:null);
+}
+function toggleCurrent(replay){
+ const track=activeTrack();
+ if(!track){$('replayVoice').click();return;}
+ if(replay||track.ended)track.currentTime=0;
+ if(replay||track.paused)track.play().catch(()=>toast('请点击画面后再播放。'));
+ else {track.pause();voice.pause();pauseCues();}
+}
+if(teacherMode){
+ const clean=document.createElement('style');
+ clean.textContent='.top-tools,#replayVoice,#notesBtn,#pauseIntro,#introSound,#outroSound,#skipIntro,#sceneNavBtn{display:none!important}';
+ document.head.appendChild(clean);
+ function reportPlaying(){
+   const t=activeTrack();
+   parent.postMessage({type:'courseware-playing',playing:!!t&&!t.paused&&!t.ended},location.origin);
+ }
+ ['play','pause','ended','emptied'].forEach(name=>document.addEventListener(name,reportPlaying,true));
+ document.addEventListener('keydown',event=>{
+  if(event.repeat||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey||event.defaultPrevented||event.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))return;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Escape',' ','r','R'].includes(event.key)){
+   event.preventDefault();event.stopPropagation();parent.postMessage({type:'courseware-key',key:event.key},location.origin);
+  }
+ },true);
+ let pointerStart;
+ document.addEventListener('pointerdown',e=>{
+  pointerStart=null;
+  if(!['intro','arrival','outro'].includes(state.phase)||e.target.closest('button,input,a,[role=button]'))return;
+  pointerStart={id:e.pointerId,x:e.clientX,y:e.clientY,phase:state.phase};
+ });
+ document.addEventListener('pointerup',e=>{
+  const start=pointerStart;pointerStart=null;
+  if(!start||start.id!==e.pointerId||start.phase!==state.phase||Math.abs(e.clientY-start.y)>60)return;
+  const dx=e.clientX-start.x;
+  if(Math.abs(dx)>12&&Math.abs(dx)<65)return;
+  const forward=Math.abs(dx)>=65?dx<0:e.clientX>innerWidth/2;
+  parent.postMessage({type:'courseware-key',key:forward?'ArrowRight':'ArrowLeft'},location.origin);
+ });
+}
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return;
  if(e.data?.type==='wukong-studio-pause'||e.data?.type==='pause-video-courseware'){document.querySelectorAll('video,audio').forEach(v=>v.pause());pauseCues();stopAudio();stopEffect();tapAudio.pause();return;}
+ if(teacherMode&&e.data?.type==='wukong-studio-toggle-play'){toggleCurrent(false);return;}
+ if(teacherMode&&e.data?.type==='wukong-studio-replay'){toggleCurrent(true);return;}
  if(e.data?.type==='wukong-studio-toggle-play'){const vids=Array.from(document.querySelectorAll('video')).filter(v=>v.offsetParent!==null&&v.getAttribute('src'));if(vids.length){const v=vids[0];if(v.paused)v.play().catch(()=>{});else v.pause();}return;}
  if(e.data?.type==='wukong-studio-toggle-subtitles'){studioConfig.subtitles=Boolean(e.data.subtitles);studioStyle.textContent=studioConfig.subtitles?'':'#cinema .subtitle-line,.mission-subtitle,.move-invite-subtitle,#introSubtitle,#introCaption,#missionSubtitle,#missionCaption,#arrivalCaption,#moveInviteCaption,#moveInviteSubtitle,#outroCaption,.spoken-subtitle{visibility:hidden!important}';return;}
- if(e.data?.type==='wukong-studio-mute-narration'){const m=Boolean(e.data.muted);document.querySelectorAll('audio').forEach(a=>{a.muted=m;});return;}
- if(e.data?.type==='wukong-studio-navigate'&&typeof e.data.sceneId==='string'&&availableSceneOrder().includes(e.data.sceneId)){if(e.data.reset){document.querySelectorAll('video,audio').forEach(v=>{v.pause();try{v.currentTime=0;}catch{}});}enterPlannedScene(e.data.sceneId);syncSceneNav();return;}
+ if(!teacherMode&&e.data?.type==='wukong-studio-mute-narration'){const m=Boolean(e.data.muted);document.querySelectorAll('audio').forEach(a=>{a.muted=m;});return;}
+ if(e.data?.type==='wukong-studio-navigate'&&typeof e.data.sceneId==='string'&&availableSceneOrder().includes(e.data.sceneId)){
+  if(teacherMode){
+   const id=e.data.sceneId;
+   director.cancel();stopEffect();stopAudio();tapAudio.pause();
+   document.querySelectorAll('video,audio').forEach(m=>m.pause());
+   if(e.data.reset){
+    if(id==='quiz1'||id==='quiz2'){const qi=id==='quiz1'?0:1;state.answers[qi]=false;state.attempts[qi]=0;}
+    if(id==='trace'){state.traceChar='雨';state.drawings=blank().drawings;}
+    if(id==='learn')state.selectedChar='雨';
+   }
+  }
+  if(e.data.reset){document.querySelectorAll('video,audio').forEach(v=>{v.pause();try{v.currentTime=0;}catch{}});}enterPlannedScene(e.data.sceneId);syncSceneNav();return;}
  if(e.data?.type!=='wukong-studio-config')return;
  if(e.data.composition&&typeof e.data.composition==='object')applyStudioConfig(e.data.composition);
 });

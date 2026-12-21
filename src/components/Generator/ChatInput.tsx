@@ -873,7 +873,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     setText(prompt);
     onTextChange?.(prompt);
     if (example) {
-      setAttachedFiles(exampleAttachments.map(a => ({id:a.id,type:'image',name:a.name,url:a.url})));
+      setAttachedFiles(previous=>[...previous.filter(a=>!a.id.startsWith('video-example-page-')),...exampleAttachments.map(a=>({id:a.id,type:'image' as const,name:a.name,url:a.url}))]);
       setGenerationPreferences(previous => ({ ...previous, voiceLanguage: '中文' }));
     } else {
       setAttachedFiles(previous => previous.filter(file => !file.id.startsWith('video-example-page-')));
@@ -1646,6 +1646,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 ref={textareaRef}
                 value={text}
                 onChange={(e) => {
+                  if(centered&&attachedFiles.some(f=>f.id.startsWith('video-example-page-'))&&!/雨字头|悟空借芭蕉扇/.test(e.target.value)){
+                    setAttachedFiles(prev=>prev.filter(f=>!f.id.startsWith('video-example-page-')));
+                  }
                   setText(e.target.value);
                   onTextChange?.(e.target.value);
                 }}
@@ -1810,7 +1813,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           </div>
         </div>
 
-        {shouldShowHomepagePromptChips && !discussing && (
+        {shouldShowHomepagePromptChips && (
           <div className="agent-home-prompt-row" style={styles.homepagePromptRow}>
             <span className="agent-home-prompt-label" style={styles.homepagePromptLabel}>试试这些</span>
             <div className="agent-home-prompt-chips" style={styles.homepagePromptChips}>

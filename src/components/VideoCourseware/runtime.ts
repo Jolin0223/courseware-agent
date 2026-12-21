@@ -49,7 +49,7 @@ export function runtimeSettings(project:VideoProject, settings:PlaybackSettings)
 export function runtimeURL(project:VideoProject, settings:PlaybackSettings, scene=project.segments[0]?.id||'cover', inspect=false) {
   const entry=getRuntime(project.fixtureId);
   if(!entry)return undefined;
-  const runtimeEntry=(project.workflowVersion||0)>=4?entry.replace('index.html',project.workflowVersion===5?'lesson-v5.html':'lesson-v4.html'):entry;
+  const runtimeEntry=(project.workflowVersion||0)>=4?entry.replace('index.html',project.workflowVersion===5?(document.querySelector('script[src*="/assets/legacy.js"]')?'lesson-v5-legacy.html':'lesson-v5.html'):'lesson-v4.html'):entry;
   const deployedEntry=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?runtimeEntry:runtimeEntry.replace(/\.html$/,'');
   const legacy=runtimeSettings(project,settings) as {badgeOffset?:number;badgeScale?:number};
   const params=new URLSearchParams({studio:'1',scene,subtitles:settings.subtitles?'1':'0',soundEffects:settings.soundEffects?'1':'0',badgeOffset:String(legacy.badgeOffset||0),badgeScale:String(legacy.badgeScale||1),videoVersion:'v32'});

@@ -38,3 +38,25 @@ const result = html.replace(entry, (_, url) => {
   </script>`;
 });
 fs.writeFileSync('dist/index.html', result);
+
+// The lesson iframe has its own JS realm, so it cannot rely on the host's polyfills.
+const wk = path.resolve('dist/wukong');
+const lesson = fs.readFileSync(path.join(wk, 'lesson-v5.html'), 'utf8');
+const sources = [];
+const legacyLesson = lesson.replace(/<script(?: src="([\w.-]+\.js)(?:\?[^"]*)?")?>([\s\S]*?)<\/script>/g, (_, src, body) => {
+  sources.push(src ? fs.readFileSync(path.join(wk,src),'utf8') : body);
+  return '';
+});
+if (sources.length !== 5) throw Error('Check classroom lesson dependencies');
+const legacyScript = esbuild.buildSync({
+  stdin: {contents: 'import "core-js/stable";\n' + sources.join('\n;\n'), resolveDir: process.cwd()},
+  format:'iife', bundle:true, write:false, minify:true,target:'chrome60'
+});
+const output = babel.transformSync(legacyScript.outputFiles[0].text, {
+  presets:[[require.resolve('@babel/preset-env'),{targets:{ie:'11'},modules:false}]],
+  babelrc:false,configFile:false,compact:true,comments:false
+}).code;
+acorn.parse(output, {ecmaVersion:5,allowReserved:true});
+acorn.parse(fs.readFileSync('dist/teacher-tools/teacher-tools.js','utf8'), {ecmaVersion:5});
+fs.writeFileSync(path.join(wk,'lesson-v5-legacy.js'),output);
+fs.writeFileSync(path.join(wk,'lesson-v5-legacy.html'),legacyLesson.replace('</body>','<script src="lesson-v5-legacy.js"></script></body>'));

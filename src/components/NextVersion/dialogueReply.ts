@@ -1,3 +1,4 @@
+import { planLesson, resolveReading } from '../../data/videoCourseware/teachingPlan';
 import type {VideoProject,VideoSegment} from '../../data/videoCourseware/model';
 import type {UploadedAttachment} from '../../types';
 import type {DialogueReply,DiscussionPlan} from './state';
@@ -42,7 +43,7 @@ export function replyToDialogue(q:string,previous:DiscussionPlan|undefined,proje
  return {...answer,topic:answer.topic??prior?.topic,choices:answer.cancelled?undefined:answer.choices??prior?.choices,rewrite:answer.cancelled?undefined:answer.rewrite??prior?.rewrite,draft:answer.cancelled?undefined:answer.draft??(preserve?prior?.draft:undefined)};
 }
 function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject|undefined,attachments:UploadedAttachment[]):DialogueReply{
- const prior=previous?.reply?.cancelled?undefined:previous?.reply;
+ const prior=previous?.reply?.cancelled&&previous.reply.kind!=='version'?undefined:previous?.reply;
  const topic=prior?.topic||project?.title||previous?.context[0]||'';
  const color=/颜色|red|blue/.test(topic+q);
  const wukong=project?.fixtureId==='wukong'&&!color;
@@ -52,10 +53,24 @@ function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject
  const needProject=()=>reply('clarify','当前还没有生成课件，不能提取现成台词或判断某一场的效果。可以先把教学内容贴给我聊方案，生成后再按场景查看。');
  const draft=(kind:string,text:string,edits?:Record<string,string>,extra:Partial<DialogueReply>={})=>reply(kind,text,{draft:{text:project?text:[`教学需求：${extra.topic||topic||q}`,prior?.draft&&['interaction','competition','pacing','develop'].includes(kind)?prior.draft.text:'',text].filter(Boolean).join('\n\n'),edits},...extra});
  const words=[...new Set(attachments.flatMap(a=>a.teachingSource?.wordItems?.map(w=>w.word)||[]))];
- if(/工具栏|倒计时|计分板|聚光灯|放大镜|CC|字幕开关/.test(q))return reply('toolbar','可以通过两条通道调整：\n\n1. **宿主浮动工具栏配置（秒级快修，不动视频）**：修改默认停靠位置（右下 / 左下 / 右上）、默认展开或收起、主题配色及可选键显隐（`CC` 字幕开关 / 旁白开关）。\n2. **课内教学辅助小工具（画布安全区内生成，不动宿主栏）**：需要 60 秒倒计时、小组计分板、聚光灯或放大镜时，可直接在课件画布内新增，不会当越权拦截。');
- if(/人教|PEP|三上|第一单元|Unit\s*1/i.test(q)&&/单词|词汇|词书|英语/.test(q))return reply('wordbook','已根据你的提示词自动检索到 **人教PEP 三年级上册 · Unit 1 Hello!**（无需手动选词书）：\n\n- **单词与英式音标**：`ruler` /ˈruːlə(r)/ 尺子、`pencil` /ˈpensl/ 铅笔、`eraser` /ɪˈreɪzə(r)/ 橡皮、`crayon` /ˈkreɪən/ 蜡笔、`bag` /bæɡ/ 书包、`pen` /pen/ 钢笔、`pencil box` /ˈpensl bɒks/ 铅笔盒、`book` /bʊk/ 书。\n- **标准发音**：已自动挂载 8 个单词的标准英音示范，示范与听辨环节直接复用。\n- **默认字幕与头像**：有声讲解默认生成独立 H5 字幕层（听辨题自动隐藏答案句防泄题），角色台词左侧带头部特写圆头像。\n\n直接切回「生成课件」提交这段话，或继续补充玩法即可。');
- if(/甄女|古诗文|古文|通假字/.test(q))return reply('classic','已根据你的提示词自动匹配到教研底本 **《甄女》（妙笔 · 三年级秋）**（无需手动选篇）：\n\n1. **甄逸有幼女，喜读书。**（注音：甄 zhēn）\n2. **诸兄谓之曰：“女子当习女工，汝读书，将焉用耶？”**（注：女工之“工”，同“功”。译文中的“女红”不回写原文。）\n3. **女曰：“古之贤女，未有不学。”**（注：此前本地教研表作“女日”，与 A09 搭子库“女曰”存在一字之差，正式入库前需教研定稿。）\n4. **世间学问甚多，吾不读书，何由知之？**\n\n直接切回「生成课件」发送这句话，系统会自动带入核准原文、译注、通假字注音及所提及的角色 IP，并在大纲顶部回显供你核对。');
- if(/布布|东东|Pax|盼盼/.test(q)&&/音色|声音|配音|复刻/.test(q))return reply('ip-voice','已核对官方 IP 音色就绪情况：\n\n- **布布（脑力）**：现有 2 条教研录音仅 3.1s / 6.5s，不达 MiniMax 10s 复刻门槛，需先补录（建议 30–60s 干净单人录音）；当前建课可先在大纲「角色与声音」里选临时通用声音。\n- **东东（博文）**：现有录音 15.4s，但为第三人称引导语，需教研先确认说话人归属。\n- **Pax（双语）**：暂未找到同名录音，待业务指定。\n\n提醒：视频成片自带声音，**更改已出片视频里的某句语气或更换角色音色，需要重新生成关联视频镜头，画面可能随之变化。**');
+ if(/工具栏|倒计时|计分板|聚光灯|放大镜|字幕开关/.test(q))return reply('toolbar','底部工具栏可拖动、可收起，用来翻页、暂停、开关字幕。只有旁白能单独控制时才显示旁白键。倒计时等教学工具放在活动区内。');
+ if(!project&&!/取消|撤销|不要改|不采用/.test(q)){
+  const ask=prior?.topic&&['reading','version'].includes(prior.kind)&&/^(?:用人教|人教|用妙笔|妙笔|换|改成|再|把|更|想|讲讲|加|保留|只讲|怎么)/.test(q)&&!/[《]|甄女|静夜思|咏鹅/.test(q)?prior.topic+'，'+q:q;
+  const reading=resolveReading(ask);
+  if(reading.book&&/译文|翻译|逐句|注释|字词释义/.test(q)&&!/课件|设计|玩法|方案/.test(q)){
+   const rows=reading.book.lines.map(l=>l.conflict&&!l.conflict.resolved?'第 '+l.index+' 句有字形差异，等待教研核对。':l.index+'. **'+l.text+'**  '+l.translation+'  '+(l.notes||[]).join(' ')+(l.pinyin?'  '+l.pinyin:''));
+   return reply('reading',rows.join('\n\n'),{topic:ask});
+  }
+  if(reading.question)return reply('version',reading.question,{topic:ask,cancelled:true});
+  const plan=planLesson(ask,attachments);
+  if(plan){
+   const focus=plan.rows.map(([title,para],i)=>(i+1)+'. **'+title+'**　'+para).join('\n');
+   const notes=reading.book?.title==='甄女'?'\n\n**备课提醒**　“甄”读 zhēn。“女工”中的“工”同“功”，原句保留“工”。第三句有一处字形待核对，先讨论教法，暂不出片。':'';
+   const text='**'+plan.source+'**\n\n'+plan.goal+'\n\n'+focus+'\n\n**画面**　'+plan.style+notes;
+   return reply('reading',text,{topic:ask,draft:{text:ask+'\n教学目标：'+plan.goal+'\n教学安排：'+plan.rows.map(x=>x[0]).join(' → ')+'\n画面：'+plan.style}});
+  }
+ }
+ if(/布布|东东|Pax|盼盼/.test(q)&&/音色|声音|配音|复刻/.test(q))return reply('ip-voice','有固定声音就全课沿用。固定声音暂不可用时，会注明本节使用的通用配音，可以试听和更换。改语气会保留说话人，已出片的台词需要重做相应镜头。');
  if(/取消|撤销刚才|不要改了|不采用/.test(q))return reply('cancel','这次改稿先不采用。课件保持原样，我们可以继续讨论。',{cancelled:true});
  if(/机票|酒店|股票|彩票/.test(q))return reply('scope','这里不能办理机票预订。如果你要做“旅行”主题的课件，我可以帮你设计情境、台词和互动练习。');
  if(/删除.*课件/.test(q))return reply('external','删除需要你到「我的创作」找到这份课件，从更多菜单发起操作并核对删除范围。这条对话不会删除课件。');

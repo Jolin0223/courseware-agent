@@ -1,3 +1,4 @@
+import { resolveReading } from '../../data/videoCourseware/teachingPlan';
 import { taskFailureCopy } from './taskFailureCopy';
 import AutoGrowPlanTextarea from './AutoGrowPlanTextarea';
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -32,6 +33,7 @@ function Controls({project}:{project:VideoProject}){
 function Outline({project}:{project:VideoProject}){
  const confirmationDock=useContext(ConfirmationDockContext);
  const store=useVideoCoursewareStore(),readOnly=project.phase!=='plan';
+ const [readingPreview,showReadingPreview]=useState(false);
  const [editing,setEditing]=useState<OutlineChapter|null>(null),[removing,setRemoving]=useState<string|null>(null);
  const removeTrigger=useRef<HTMLButtonElement|null>(null);
  const removePopover=useRef<HTMLDivElement|null>(null);
@@ -93,9 +95,8 @@ function Outline({project}:{project:VideoProject}){
  const editor=editing?<div className="vc-form of-chapter-editor"><label>章节名称<input autoFocus aria-label="章节名称" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label>本章主要内容<textarea aria-label="本章主要内容" value={editing.content} placeholder="说明这一章要讲的知识、故事或任务。" onChange={e=>setEditing({...editing,content:e.target.value})}/></label><footer className="vc-actions"><button className="vc-btn" onClick={()=>setEditing(null)}>取消</button><button className="vc-btn primary" disabled={!editing.title.trim()||!editing.content.trim()} onClick={save}>保存章节</button></footer></div>:null;
  if(project.phase==='planning')return <section className="vc-card vc-progress"><header><h3><Loader2 className="vc-spin" size={17}/>正在整理教学大纲</h3></header><p>根据需求与材料，整理本课内容和章节顺序。</p></section>;
  const contents=<div className="vc-plan-body">
-  <TextbookEvidenceBar project={project} />
-  <RoleVoiceConfirmPanel project={project} readOnly={readOnly} />
   <label className="vc-plan-goal">教学目标<AutoGrowPlanTextarea aria-label="教学目标" readOnly={readOnly} value={project.framework.userRequirement} onChange={e=>store.update(project.id,{framework:{...project.framework,userRequirement:e.target.value}})}/></label>
+  <TextbookEvidenceBar project={project} />
   <h4 className="of-outline-heading"><ListOrdered size={16}/>教学大纲</h4>
   <div><div className="vc-plan-summary vc-outline-summary"><span>{isStreaming?`正在输出第 ${Math.max(1,streamedChapterCount+1)} / ${chapters.length} 个章节`:chapters.length+' 个章节'}</span><span>{readOnly?'确认后规划视频与互动场景':isStreaming?'AI 正在整理教学流程…':'拖动左侧手柄调整顺序'}</span>{!readOnly&&<button className="vc-text-btn" disabled={Boolean(editing)||isStreaming} onClick={()=>setEditing({id:crypto.randomUUID(),title:'',content:'',segmentIds:[]})}><Plus size={14}/>添加章节</button>}</div>
   <div className="vc-segments vc-segments-compact" role="region" aria-label="教学大纲章节列表" tabIndex={0} onWheel={handoffNestedScroll}>{visibleChapters.map((chapter,i)=><article key={chapter.id} data-chapter-id={chapter.id} className={'vc-segment of-chapter'+(!readOnly?' of-sortable':'')+(dragged===chapter.id?' is-dragging':'')+(over===chapter.id?' is-drop-target is-drop-'+dropEdge:'')}>
@@ -103,12 +104,22 @@ function Outline({project}:{project:VideoProject}){
    const state=drag.current;if(!state)return;state.x=e.clientX;state.y=e.clientY;if(!state.active&&Math.abs(e.clientY-state.startY)>5){const row=e.currentTarget.closest<HTMLElement>('[data-chapter-id]'),rect=row?.getBoundingClientRect();state.active=true;document.body.classList.add('of-is-sorting');setDragged(state.from);setDragGhost({x:rect?.left||e.clientX,y:e.clientY-state.height/2,width:rect?.width||420,title:chapter.title});trackDrag();}
   }} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);finishDrag();}} onPointerCancel={clearDrag}><GripVertical size={16}/></button>}
   <span className="vc-order">{i+1}</span><div className="vc-segment-copy">{editing?.id===chapter.id?editor:<><b>{chapter.title}</b><small>{chapter.content}</small></>}</div>{!readOnly&&editing?.id!==chapter.id&&<div className="vc-segment-actions"><button disabled={Boolean(editing)} className="vc-btn edit" aria-label={'编辑章节 '+chapter.title} onClick={()=>setEditing({...chapter})}><PencilLine size={13}/>编辑</button><button className="vc-icon" aria-label={'上移章节 '+chapter.title} disabled={!i||Boolean(editing)} onClick={()=>reorder(i,-1)}><ArrowUp size={13}/></button><button className="vc-icon" aria-label={'下移章节 '+chapter.title} disabled={i===chapters.length-1||Boolean(editing)} onClick={()=>reorder(i,1)}><ArrowDown size={13}/></button><button className="vc-icon" aria-label={'删除章节 '+chapter.title} disabled={chapters.length===1||Boolean(editing)} onClick={e=>{removeTrigger.current=e.currentTarget;setRemoving(chapter.id);}}><X size={13}/></button></div>}</article>)}</div><span className="of-sort-announcement" role="status">{announcement}</span>{isStreaming&&<div className="of-streaming-placeholder" role="status"><Loader2 size={14} className="vc-spin"/>正在生成章节内容…</div>}{editing&&!chapters.some(c=>c.id===editing.id)&&<div className="of-new-chapter">{editor}</div>}</div>
+ <RoleVoiceConfirmPanel project={project} readOnly={readOnly} />
  <label className="vc-plan-goal of-design-style">设计风格<AutoGrowPlanTextarea aria-label="设计风格" readOnly={readOnly} value={project.framework.designStyle} placeholder="描述画面风格、配色、布局，以及文字和按钮的呈现方式。" onChange={e=>store.update(project.id,{framework:{...project.framework,designStyle:e.target.value}})}/></label>
  {dragGhost&&<div className="of-drag-ghost" style={{left:dragGhost.x,top:dragGhost.y,width:dragGhost.width}}><GripVertical size={16}/><span>{dragGhost.title}</span></div>}
  </div>;
+ const blocked=resolveReading(project.request).question;
+ const draftOnly=project.attachments.some(a=>a.teachingSource?.classicText?.lines.some(l=>l.conflict&&!l.conflict.resolved));
  const needsVoice=project.ipBindings?.some(b=>!b.voiceId&&project.speakers.some(s=>s.ipRoleId===b.ipRoleId));
  return <div className="vc-workflow of-outline" data-video-plan={project.id}><RequirementCard title="视频互动课件需求确认" framework={project.framework} readOnly={readOnly} bodyContent={contents}/><Controls project={project}/>
- {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={needsVoice||Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>confirmOutline(project.id)}>{needsVoice?'请先选择本课临时声音':'确认需求，继续生成'}</button></div>,confirmationDock)}
+ {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={!!blocked||(!draftOnly&&needsVoice)||Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>draftOnly?showReadingPreview(true):confirmOutline(project.id)}>{blocked?'请补充教材信息':draftOnly?'预览教学安排':needsVoice?'需要可用的角色配音':'确认需求，继续生成'}</button></div>,confirmationDock)}
+ {readingPreview&&<VideoModal title="教学安排预览" onClose={()=>showReadingPreview(false)}>
+  <p>第三句有一处字形待核对。可先讨论教学安排，暂不生成配音和视频。</p>
+  {chapters.map((ch,i)=><section className="omp-preview-step" key={ch.id}><strong>{i+1}　{ch.title}</strong><p>{ch.content}</p>
+   {ch.title==='听兄长发问'&&<p>读到“将焉用耶”时定格。先让学生说出猜想，再出现回应气泡。</p>}
+   {ch.title==='找出两个反问句'&&<p>问句按人物归类，陈述句单独放回。选错时回看上下句，保留其他已完成的判断。</p>}
+  </section>)}
+ </VideoModal>}
  {removing&&removePopoverStyle&&createPortal(<div ref={removePopover} className="of-delete-popover" role="dialog" aria-label="确认删除章节" style={removePopoverStyle}><strong>删除本章及其后续场景安排？</strong><div className="of-delete-actions"><button className="vc-btn" onClick={()=>{setRemoving(null);removeTrigger.current?.focus();}}>取消</button><button className="vc-btn danger" onClick={()=>{store.update(project.id,{chapters:chapters.filter(c=>c.id!==removing)});setRemoving(null);}}>删除章节</button></div></div>,document.body)}
 
  </div>;

@@ -7,7 +7,7 @@ export const CLASSIC_TEXT_CATALOG: ClassicTextItem[] = [
     book: '妙笔',
     grade: '三年级',
     term: '秋',
-    version: '教研核准 v1（含 A09 差异校验）',
+    version: '策划样例，第三句待核对',
     status: 'approved',
     titleNotes: ['甄女：东汉末年甄逸的幼女。'],
     lines: [
@@ -34,7 +34,7 @@ export const CLASSIC_TEXT_CATALOG: ClassicTextItem[] = [
           textA: '女日：“古之贤女，未有不学。”',
           sourceB: '古诗文搭子 A09（gw_009）',
           textB: '女曰：“古之贤女，未有不学。”',
-          resolved: true,
+          resolved: false,
         },
       },
       {

@@ -39,7 +39,7 @@ export const IP_ROLES: IpRoleSpec[] = [
     forbiddenTraits: '禁止换物种、混用其他学段服饰、在变化后的场景里改变服装主色或把三视图拼图当首帧',
     voiceStatus: 'pending-record',
     voiceStatusLabel: '官方声音待补录',
-    voiceNote: '布布的官方声音还需补录。可以只为本课选一个临时声音。',
+    voiceNote: '布布的官方声音还需补录。本节可使用通用配音。',
   },
   {
     id: 'dongdong',
@@ -57,7 +57,7 @@ export const IP_ROLES: IpRoleSpec[] = [
     forbiddenTraits: '禁止丢失鹿角或改变服装主色；第三人称引导旁白不可未经确认直接当东东本人音色',
     voiceStatus: 'pending-owner',
     voiceStatusLabel: '官方声音待确认',
-    voiceNote: '东东的官方声音还在核对。可以只为本课选一个临时声音。',
+    voiceNote: '东东的官方声音还在核对。本节可使用通用配音。',
   },
   {
     id: 'pax',
@@ -75,7 +75,7 @@ export const IP_ROLES: IpRoleSpec[] = [
     forbiddenTraits: '禁止未经授权替换为其他动物或跨学段混用形象',
     voiceStatus: 'missing-sample',
     voiceStatusLabel: '官方声音暂不可用',
-    voiceNote: '盼盼的官方声音暂不可用。可以只为本课选一个临时声音。',
+    voiceNote: '盼盼的官方声音暂不可用。本节可使用通用配音。',
   },
 ];
 

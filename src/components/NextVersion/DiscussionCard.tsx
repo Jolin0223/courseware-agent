@@ -73,7 +73,8 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
     </div>}
   </div>}
   {!streaming && text && <div className="nv-dialogue-actions">
-   <button aria-label="复制回复" onClick={async()=>{
+   {complete&&!disabled&&reply.kind==='reading'&&reply.draft&&!reply.confirmation&&<button onClick={()=>transfer(false)}>带入生成课件</button>}
+   <button aria-label="复制回复"  onClick={async()=>{
     try{await navigator.clipboard.writeText(text);setCopied(true)}catch{toast('复制失败，请选择文本复制')}
    }}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'已复制':'复制'}</button>
   </div>}

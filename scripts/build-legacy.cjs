@@ -62,7 +62,7 @@ const ttSource = fs.readFileSync('dist/teacher-tools/teacher-tools.js','utf8');
 acorn.parse(ttSource, {ecmaVersion:5});
 const ttHash = crypto.createHash('sha256').update(ttSource).digest('hex').slice(0, 10);
 const ttHtmlPath = path.resolve('dist/teacher-tools/index.html');
-const ttHtml = fs.readFileSync(ttHtmlPath, 'utf8').replace(/(["'])teacher-tools\.js(?:\?v=[^"']*)?\1/g, `$1teacher-tools.js?v=${ttHash}$1`);
+const ttHtml = fs.readFileSync(ttHtmlPath, 'utf8').replace(/(src|href)=(["'])teacher-tools\.js(?:\?v=[^"']*)?\2/g, `$1=$2teacher-tools.js?v=${ttHash}$2`);
 fs.writeFileSync(ttHtmlPath, ttHtml);
 fs.writeFileSync(path.join(wk,'lesson-v5-legacy.js'),output);
 fs.writeFileSync(path.join(wk,'lesson-v5-legacy.html'),legacyLesson.replace('</body>','<script src="lesson-v5-legacy.js"></script></body>'));

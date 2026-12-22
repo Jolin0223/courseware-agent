@@ -19,13 +19,13 @@ try {
  await p.screenshot({path:out+'/materials.png'});
  await send('用表格整理');await done();assert.ok(await p.locator('.nv-dialogue table').count()>0);
  await send('把第二场台词润色一下，更口语化');await done();
- await send('就按刚才讨论的改');assert.equal(await p.locator('.nv-execution').count(),0);await done();await p.getByRole('button',{name:'确认修改',exact:true}).waitFor();
+ await send('就按刚才讨论的改');assert.equal(await p.locator('.nv-execution').count(),0);await done();await p.getByRole('button',{name:'直接修改',exact:true}).waitFor();
  await send('把刚刚生成的课件的全部台词发给我');await p.waitForTimeout(500);
  const conversationId=await p.evaluate(async()=>(await import('/src/store/conversationStore.ts')).useConversationStore.getState().activeConversationId);
  await p.goto('http://127.0.0.1:4196/');
  await p.waitForFunction(async(id)=>Boolean((await import('/src/store/conversationStore.ts')).useConversationStore.getState().conversations.find(c=>c.id===id)),conversationId);
  await p.evaluate(async(id)=>(await import('/src/store/conversationStore.ts')).useConversationStore.getState().setActiveConversation(id),conversationId);
- await p.locator('[data-stream-state=interrupted]').waitFor();assert.equal(await p.getByRole('button',{name:'确认修改',exact:true}).count(),0);
+ await p.locator('[data-stream-state=interrupted]').waitFor();assert.equal(await p.getByRole('button',{name:'直接修改',exact:true}).count(),0);
  await p.getByRole('button',{name:'重新回答'}).click();await done();
  await send('把课件素材列给我');
  await p.evaluate(async()=>{const {interruptDialogue}=await import('/src/components/NextVersion/dialogueStream.ts');const {useConversationStore}=await import('/src/store/conversationStore.ts');interruptDialogue(useConversationStore.getState().activeConversationId,'error')});

@@ -593,8 +593,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
       const nonEmptyScenes = Object.keys(sceneEdits).some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
       const hasInputDraft = Boolean(text.trim() || attachedFiles.length || teachingAttachments.length || nonEmptyScenes || annotationBatch?.annotations.length);
       if (d.send && hasInputDraft) {
-        if (!currentVideo) toast('输入框还有未发送内容，请先处理，或点击「继续编辑」合并后再发送');
-        else if (d.source === 'dialogue') toast('输入框还有未发送修改草稿，请先处理，或点击「继续编辑」合并后再发送');
+        if (!currentVideo) toast('输入框还有未发送内容，请先发送或清空');
+        else if (d.source === 'dialogue') toast('输入框还有未发送修改草稿，请先处理，或点击「带入输入框编辑」合并后再发送');
         else toast('输入框还有草稿，请先发送，或选择填入场景修改合并编辑');
         return;
       }
@@ -644,7 +644,12 @@ const ChatInput: React.FC<ChatInputProps> = ({
           setTeachingAttachments(prev=>Array.from(new Map([...prev,...d.attachments!.filter(a=>a.teachingSource)].map(a=>[a.id,a])).values()));
           setAttachedFiles(prev=>Array.from(new Map([...prev,...d.attachments!.filter(a=>a.type==='image'||a.type==='document').map(a=>({id:a.id,type:a.type as 'image'|'document',name:a.name,url:a.url}))].map(a=>[a.id,a])).values()));
         }
-        requestAnimationFrame(()=>{textareaRef.current?.scrollIntoView({behavior:'smooth',block:'center'});textareaRef.current?.focus();});
+        requestAnimationFrame(()=>{
+          const sceneIndex=currentVideo?.segments.findIndex(scene=>Boolean(d.edits?.[scene.id])) ?? -1;
+          const field=sceneIndex>=0 ? document.querySelector<HTMLTextAreaElement>('textarea[aria-label="场景'+(sceneIndex+1)+'修改意见"]') : textareaRef.current;
+          field?.scrollIntoView({behavior:'smooth',block:'center'});
+          field?.focus();
+        });
       }
       if(d.keepDiscussion)useNextVersion.getState().setMode(modeKey, 'discuss');
       d.accepted = true;

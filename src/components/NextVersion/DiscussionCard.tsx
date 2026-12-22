@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import { dialogueMarkdown } from './dialogueMarkdown';
 import { useDialogueStream, startDialogueStream } from './dialogueStream';
 import { useState } from 'react';
-import { Copy, Check, Pencil, BookOpen, ArrowRight, RefreshCw } from 'lucide-react';
+import { Copy, Check, Pencil, BookOpen, RefreshCw } from 'lucide-react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { DiscussionPlan } from './state';
@@ -35,6 +35,8 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
  const text=plan.stream?.body ?? dialogueMarkdown(reply,plan.request);
  const selected=useNextVersion(s=>s.partners[plan.conversationId]);
  const disabled=editing||stale||superseded||sent||!complete;
+ const initialPlan=!plan.projectId && ['reading','wordbook','develop'].includes(reply.kind) && !/先别|先不生成|暂不生成/.test(plan.request);
+ const showActions=complete && (reply.confirmation || initialPlan);
  const canChange=plan.partner==='classic'&&selected==='classic'&&reply.draft?.text.includes('替甄女接话');
  const transfer=(send:boolean)=>{
   if(disabled||!reply.draft)return;
@@ -42,7 +44,7 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
    source:'dialogue',
    conversationId:plan.conversationId,projectId:plan.projectId,baseVersion:plan.baseVersion,
    text:reply.draft.edits ? undefined : reply.draft.text,edits:reply.draft.edits,
-   attachments:plan.attachments,send,keepDiscussion:send,
+   attachments:plan.attachments,send,keepDiscussion:send && Boolean(plan.projectId),
   });
   if(accepted){
    useConversationStore.getState().setWaitingForUserAction(plan.conversationId,false);
@@ -65,22 +67,20 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
    {plan.stream?.status==='stopped'?'已停止回答': '回答中断，已保留收到的内容'}
    {!superseded && !stale && <button onClick={()=>startDialogueStream(plan)}>重新回答</button>}
   </div>}
-  {complete && reply.confirmation && reply.draft && <div className="nv-execution" aria-label="执行确认">
-   <strong>{plan.projectId?'确认这次修改':'确认生成内容'}</strong>
+  {showActions && reply.draft && <div className="nv-execution" aria-label="执行确认">
+   {reply.confirmation && <><strong>{plan.projectId?'确认这次修改':'确认生成内容'}</strong>
    {reply.draft.edits ? <div className="nv-execution-changes">{Object.entries(reply.draft.edits).map(([id,instruction])=><div key={id}>
     <b>{current?.segments.some(s=>s.id===id) ? '第 '+(current.segments.findIndex(s=>s.id===id)+1)+' 场 · '+current.segments.find(s=>s.id===id)?.title : '原场景已变更'}</b><p>{instruction}</p>
-   </div>)}</div> : <p className="nv-execution-changes">{reply.draft.text}</p>}
+   </div>)}</div> : <p className="nv-execution-changes">{reply.draft.text}</p>}</>}
    {!!plan.attachments.length && <p>随本次提交的材料 · {plan.attachments.map(a=>a.name).join('、')}</p>}
-   {disabled ? <div className="nv-execution-status">{sent?'已提交':editing?'已填入编辑区，请在编辑区核对后发送':stale?'课件版本已更新，请基于新版重新确认':'后续讨论已更新，请确认最新内容'}</div> :
+   {disabled ? <div className="nv-execution-status">{sent?'已提交':editing?'已填入编辑区，请在编辑区核对后发送':stale?(plan.projectId?'课件版本已更新，请基于新版重新确认':'已进入需求确认'):'后续讨论已更新，请确认最新内容'}</div> :
     <div className="nv-execution-buttons">
-     <button className="vc-btn" onClick={()=>transfer(false)}><Pencil size={14}/>继续编辑</button>
-     <button className="vc-btn primary" onClick={()=>transfer(true)}>{plan.projectId?'确认修改':'确认生成课件'}</button>
+     <button type="button" className="vc-btn" onClick={()=>transfer(false)}><Pencil size={14}/>带入输入框编辑</button>
+     <button type="button" className="vc-btn primary" onClick={()=>transfer(true)}>{plan.projectId?'直接修改':'直接生成'}</button>
     </div>}
   </div>}
   {!streaming && text && <div className="nv-dialogue-actions">
-   {complete&&!disabled&&reply.kind==='reading'&&reply.draft&&!reply.confirmation&&<button className="nv-adopt" onClick={()=>transfer(false)}>带入生成课件<ArrowRight size={15}/></button>}
    {complete&&!disabled&&canChange&&<button className="nv-again" onClick={()=>discuss(plan.conversationId,'把接话换成分角色朗读，保留教学目标和画面。',[])}><RefreshCw size={14}/>换成分角色朗读</button>}
-   {complete&&plan.partner&&reply.draft&&disabled&&<span className="nv-past">{stale?'已进入课件确认':superseded?'已有更新的讨论':'已带入生成课件'}</span>}
    <button aria-label="复制回复"  onClick={async()=>{
     try{await navigator.clipboard.writeText(text);setCopied(true)}catch{toast('复制失败，请选择文本复制')}
    }}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'已复制':'复制'}</button>

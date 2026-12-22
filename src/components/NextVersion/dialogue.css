@@ -11,7 +11,8 @@
 .nv-execution strong { font-size:15px; color:#1e4162; }
 .nv-execution-changes { white-space:pre-wrap; max-height:280px; overflow:auto; font-size:13px; margin:12px 0; }
 .nv-execution-changes p { margin:4px 0 12px; }
-.nv-execution-buttons { display:flex; justify-content:flex-end; gap:8px; }
+.nv-execution-buttons { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.nv-execution-buttons .vc-btn { white-space:nowrap; }
 .nv-execution-status { font-size:12px; color:#74899c; padding-top:8px; }
 /* One Markdown renderer for every answer, including optional GFM tables. */
 .nv-dialogue-text { white-space:normal; }

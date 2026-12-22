@@ -266,7 +266,7 @@ export function useVideoJobs(){
 
 export function confirmOutline(id:string):boolean {
  const store=useVideoCoursewareStore.getState(),p=store.projects[id];
- if(p.phase!=='plan'||outlineIssues(p).length||resolveReading(p.request).question||p.attachments.some(a=>a.teachingSource?.classicText?.lines.some(l=>l.conflict&&!l.conflict.resolved))||p.ipBindings?.some(b=>!b.voiceId&&p.speakers.some(s=>s.ipRoleId===b.ipRoleId)))return false;
+ if(p.phase!=='plan'||outlineIssues(p).length||resolveReading(p.request).question||p.ipBindings?.some(b=>!b.voiceId&&p.speakers.some(s=>s.ipRoleId===b.ipRoleId)))return false;
  store.update(id,compileOutline(p));
  useConversationStore.getState().addUserMessage(p.conversationId,'教学大纲已确认，开始规划场景并准备图片和音频。');
  ensureWorkflowMessage(store.projects[id],'assets');

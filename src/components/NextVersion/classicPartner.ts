@@ -17,7 +17,7 @@ export function planWithPartner(input:string,previous?:DiscussionPlan):DialogueR
  if(!book) return {kind:'version',text:match.question||'想讲哪篇古诗文？请告诉我篇名或首句，有教材和年级也可以一起写上。',topic:match.question?ask:undefined};
  const name='《'+book.title+'》';
  const conflict=book.lines.some(l=>l.conflict&&!l.conflict.resolved);
- const warning=conflict?'\n\n> 第三句有一处字形待教研核准。可以先看教学方案，核准后才能制作音视频。':'';
+ const warning=conflict?'\n\n> 第三句有一处字形待教研核准。本课选用两句没有争议的反问句。':'';
  const source=book.book+' · '+book.grade+book.term+' '+name;
  if(/^(查|看|给我|只要|请给|列出|逐句|解释)/.test(q)&&/译文|注释|注音|通假|释义/.test(q)&&!/教学|设计|互动|玩法/.test(q)){
   return {kind:'reading',topic:ask,text:'**'+source+'**\n\n'+book.lines.map(l=>l.conflict&&!l.conflict.resolved?'第 '+l.index+' 句待核准。':'**'+l.text+'**  \n'+[l.translation,...l.notes||[],l.pinyin].filter(Boolean).join(' ')).join('\n\n')+warning};
@@ -33,6 +33,6 @@ export function planWithPartner(input:string,previous?:DiscussionPlan):DialogueR
  const text='**'+title+'**\n\n'+plan.source+'　'+speaker+plan.goal+'\n\n'+activity+'\n\n**画面**　'+plan.style+'\n\n**教学提示**　'+notes+warning;
  const draft=[(speaker?'请用'+speaker:'')+'讲解'+source+'。','教学目标：'+plan.goal,
    ...plan.rows.map(([heading,body],i)=>(i+1)+'. '+heading+'｜'+body),
-   '画面：'+plan.style,'教学提示：'+notes,conflict?'第三句待教研核准，先预览教学方案。':''].filter(Boolean).join('\n');
+   '画面：'+plan.style,'教学提示：'+notes].filter(Boolean).join('\n');
  return {kind:'reading',topic:ask,text,draft:{text:draft}};
 }

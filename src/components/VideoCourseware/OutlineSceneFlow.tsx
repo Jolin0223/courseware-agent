@@ -33,7 +33,6 @@ function Controls({project}:{project:VideoProject}){
 function Outline({project}:{project:VideoProject}){
  const confirmationDock=useContext(ConfirmationDockContext);
  const store=useVideoCoursewareStore(),readOnly=project.phase!=='plan';
- const [readingPreview,showReadingPreview]=useState(false);
  const [editing,setEditing]=useState<OutlineChapter|null>(null),[removing,setRemoving]=useState<string|null>(null);
  const removeTrigger=useRef<HTMLButtonElement|null>(null);
  const removePopover=useRef<HTMLDivElement|null>(null);
@@ -109,17 +108,9 @@ function Outline({project}:{project:VideoProject}){
  {dragGhost&&<div className="of-drag-ghost" style={{left:dragGhost.x,top:dragGhost.y,width:dragGhost.width}}><GripVertical size={16}/><span>{dragGhost.title}</span></div>}
  </div>;
  const blocked=resolveReading(project.request).question;
- const draftOnly=project.attachments.some(a=>a.teachingSource?.classicText?.lines.some(l=>l.conflict&&!l.conflict.resolved));
  const needsVoice=project.ipBindings?.some(b=>!b.voiceId&&project.speakers.some(s=>s.ipRoleId===b.ipRoleId));
  return <div className="vc-workflow of-outline" data-video-plan={project.id}><RequirementCard title="视频互动课件需求确认" framework={project.framework} readOnly={readOnly} bodyContent={contents}/><Controls project={project}/>
- {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={!!blocked||(!draftOnly&&needsVoice)||Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>draftOnly?showReadingPreview(true):confirmOutline(project.id)}>{blocked?'请补充教材信息':draftOnly?'预览教学安排':needsVoice?'需要可用的角色配音':'确认需求，继续生成'}</button></div>,confirmationDock)}
- {readingPreview&&<VideoModal title="教学安排预览" onClose={()=>showReadingPreview(false)}>
-  <p>第三句有一处字形待核对。可先讨论教学安排，暂不生成配音和视频。</p>
-  {chapters.map((ch,i)=><section className="omp-preview-step" key={ch.id}><strong>{i+1}　{ch.title}</strong><p>{ch.content}</p>
-   {ch.title==='听兄长发问'&&<p>读到“将焉用耶”时定格。先让学生说出猜想，再出现回应气泡。</p>}
-   {ch.title==='找出两个反问句'&&<p>问句按人物归类，陈述句单独放回。选错时回看上下句，保留其他已完成的判断。</p>}
-  </section>)}
- </VideoModal>}
+ {!readOnly&&confirmationDock&&createPortal(<div className="vc-confirm-action"><button className="vc-btn primary" disabled={!!blocked||needsVoice||Boolean(outlineIssues(project).length)||!project.framework.userRequirement.trim()||Boolean(editing)||isStreaming} onClick={()=>confirmOutline(project.id)}>{blocked?'请补充教材信息':needsVoice?'需要可用的角色配音':'确认需求，开始生成'}</button></div>,confirmationDock)}
  {removing&&removePopoverStyle&&createPortal(<div ref={removePopover} className="of-delete-popover" role="dialog" aria-label="确认删除章节" style={removePopoverStyle}><strong>删除本章及其后续场景安排？</strong><div className="of-delete-actions"><button className="vc-btn" onClick={()=>{setRemoving(null);removeTrigger.current?.focus();}}>取消</button><button className="vc-btn danger" onClick={()=>{store.update(project.id,{chapters:chapters.filter(c=>c.id!==removing)});setRemoving(null);}}>删除章节</button></div></div>,document.body)}
 
  </div>;
@@ -158,7 +149,7 @@ function Scenes({project,readOnly}:{project:VideoProject;readOnly:boolean}){
   <div className="vc-card-header"><div><h3><Film size={17}/>{showList?'完整场景方案':'场景方案已确认'}</h3><p>{project.chapters?.length} 个章节 · {project.segments.length} 个场景</p></div>{readOnly?<button className="vc-text-btn" onClick={()=>setExpanded(!expanded)}>{showList?'收起方案':'查看方案'}<ChevronDown size={14}/></button>:<span className="vc-kind">可编辑</span>}</div>
   {!showList&&<div className="of-confirmed-outline">{project.chapters?.map((c,i)=><div key={c.id}><span>{String(i+1).padStart(2,'0')}</span><div><b>{c.title}</b><p>{project.segments.filter(s=>s.chapterId===c.id).map(s=>s.title).join(' · ')}</p></div></div>)}</div>}
    {showList&&<><p className="of-plan-intro">可按需编辑场景并保存，修改将随视频互动课件统一生成。</p>
-    <div className="omp-ref-tip">以下为视频参考配音，出片后请再听实际成片效果；标有教材原文引用的台词已做程序逐字比对（非 AI 自动审查）。</div>
+    {project.assets.some(a=>a.kind==='audio')&&<div className="omp-ref-tip">以下为视频参考配音，出片后请再听实际成片效果。</div>}
     <TextbookEvidenceBar project={project} />
     <div className="of-scenes-scroll" role="region" aria-label="场景方案列表" tabIndex={0} onWheel={handoffNestedScroll}>{project.chapters?.map((c,i)=><section className="of-scene-chapter" key={c.id}><header><span>{String(i+1).padStart(2,'0')}</span><div><h4>{c.title}</h4><small>{project.segments.filter(s=>s.chapterId===c.id).length} 个场景</small></div></header>{project.segments.filter(s=>s.chapterId===c.id).map(scene=><SceneCard key={scene.id} project={project} scene={scene} index={project.segments.indexOf(scene)} readOnly={readOnly}/>)}</section>)}</div>
    {!readOnly&&<footer className="of-confirm of-review-footer"><div><b>{edited>0?`${edited} 个场景已编辑保存`:'可直接生成，也可按需修改后再生成'}</b><p>{edited>0?'已保存的修改会随本次提交一起生效。':'确认后统一生成整个视频互动课件'}</p>{issues.length>0&&<p className="vc-error">部分场景需补全内容，请在对应场景编辑。</p>}</div><button className="vc-btn primary" disabled={Boolean(issues.length)} onClick={()=>confirmVideoPlan(project.id)}>确认全部场景，生成课件</button></footer>}

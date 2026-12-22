@@ -65,7 +65,7 @@ function respond(q:string,previous:DiscussionPlan|undefined,project:VideoProject
   const plan=planLesson(ask,attachments);
   if(plan){
    const focus=plan.rows.map(([title,para],i)=>(i+1)+'. **'+title+'**　'+para).join('\n');
-   const notes=reading.book?.title==='甄女'?'\n\n**备课提醒**　“甄”读 zhēn。“女工”中的“工”同“功”，原句保留“工”。第三句有一处字形待核对，先讨论教法，暂不出片。':'';
+   const notes=reading.book?.title==='甄女'?'\n\n**备课提醒**　“甄”读 zhēn。“女工”中的“工”同“功”，原句保留“工”。第三句有一处字形待核对，暂不引用该句。':'';
    const text='**'+plan.source+'**\n\n'+plan.goal+'\n\n'+focus+'\n\n**画面**　'+plan.style+notes;
    return reply('reading',text,{topic:ask,draft:{text:ask+'\n教学目标：'+plan.goal+'\n教学安排：'+plan.rows.map(x=>x[0]).join(' → ')+'\n画面：'+plan.style}});
   }

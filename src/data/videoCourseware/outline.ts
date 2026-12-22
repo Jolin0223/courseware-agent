@@ -1,4 +1,4 @@
-import type { OutlineChapter, VideoProject, VideoSegment } from './model';
+import type { MediaAsset, OutlineChapter, VideoProject, VideoSegment } from './model';
 import { legacyWukongFixture } from './fixtures';
 import pack from './wukongPackage.json';
 
@@ -46,6 +46,16 @@ export function compileOutline(p:VideoProject):Partial<VideoProject>{
  });
  const ids=new Set(segments.map(s=>s.id));
  const assets=p.assets.map(a=>({...a,segmentIds:a.segmentIds.filter(id=>ids.has(id))})).filter(a=>a.segmentIds.length);
+ // A lesson assembled from a textbook has no prerecorded media. Create the
+ // shot description from the confirmed scene without claiming an output file.
+ if(p.fixtureId==='generic'&&p.attachments.some(a=>a.teachingSource?.type==='classic-text')){
+  for(const scene of segments){
+   if(scene.kind==='h5'||assets.some(a=>a.kind==='video'&&a.segmentIds.includes(scene.id)))continue;
+   const prompt=[scene.purpose,p.framework.designStyle].filter(Boolean).join('\n');
+   const plan:MediaAsset={id:'video-'+scene.id,kind:'video',name:scene.title,segmentIds:[scene.id],seconds:scene.seconds,prompt,sourcePrompt:prompt};
+   assets.push(plan);
+  }
+ }
  return {segments,sceneReviews:{},chapters:chapters.map(c=>({...c,segmentIds:segments.filter(s=>s.chapterId===c.id).map(s=>s.id)})),assets,shots:undefined,readySceneIds:[],readyPageIds:[],sceneAssemblyStarts:{},sceneJobs:undefined,outlineConfirmed:true,approvedPlanKey:undefined,approvedMaterialsKey:undefined};
 }
 export function scenePlanIssues(p:VideoProject):string[]{

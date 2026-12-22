@@ -14,7 +14,7 @@ export function TextbookEvidenceBar({ project }: { project: VideoProject }) {
   const hit=resolveReading(project.request);
   const b=hit.book;
   if(hit.question)return <p className="omp-source is-warn">{hit.question}</p>;
-  if(b)return <div className="omp-source"><BookText size={14}/> {b.book} · {b.grade}{b.term}《{b.title}》{b.lines.some(l=>l.conflict&&!l.conflict.resolved)&&<span>第三句有一处字形待教研核对，可先看教学方案。</span>}</div>;
+  if(b)return <div className="omp-source"><BookText size={14}/> {b.book} · {b.grade}{b.term}《{b.title}》</div>;
   if(!source)return null;
   return <div className="omp-source"><BookText size={14}/>{source.wordBook?.book || source.name} · {source.unit} · {source.wordItems?.length} 个词
     <button type="button" className="omp-link" onClick={()=>setOpen(true)}>查看词表</button>

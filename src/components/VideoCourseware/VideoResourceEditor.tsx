@@ -102,12 +102,9 @@ function ResourceEditCard({asset,speaker,ready,sceneId,totalLineCount=1,isPublis
      </div></div>
      <p className="vre-instruction">{mode==='text-to-image'?'输入文字描述生成一张全新的图':mode==='image-to-image'?'基于当前图片进行针对性优化修改':mode==='upload'?'上传本地图片（不超过 2 MB）':'去除图片背景，生成透明底图片'}</p>
      {mode==='upload'?<button className="vre-upload" onClick={()=>fileInput.current?.click()}><Upload size={20}/>点击或粘贴上传图片</button>:mode==='transparent'?<div className="vre-transparent"><span>点击下方按钮去除当前图片背景</span><button className="vc-btn primary" disabled={!ready} onClick={()=>generate()}><Globe size={13}/>开始透明化</button></div>:<><textarea className="vre-input" aria-label={mode==='image-to-image'?'图片修改要求':'新图片描述'} value={prompt} placeholder={mode==='image-to-image'?'描述要如何修改…':'描述你想要的图片…'} onChange={e=>setInputs({...inputs,[mode==='image-to-image'?'image':'text']:e.target.value})}/><button className="vc-btn primary vre-generate" disabled={!ready||(mode==='text-to-image'&&!prompt.trim())} onClick={()=>generate()}>生成</button></>}
-     </>:asset.kind==='audio'?<div className="vre-audio-controls-wrap">
-      <div className="vre-audio-controls">
+     </>:asset.kind==='audio'?<div className="vre-audio-controls">
        {fixed?<span>已使用官方声音 · {fixed.name}</span>:<><button className="vc-btn" disabled={!ready} onClick={()=>fileInput.current?.click()}><Upload size={13}/>本地上传</button>
        <VideoVoicePicker character={speaker?.role==='character'} preferredLanguage={speaker?.ipRoleId==='pax'||speaker?.voiceLanguage==='en-GB'?'en-GB':'zh-CN'} selectedVoice={speaker?.voiceId} assetName={asset.name} speakerName={speaker?.name} totalLineCount={totalLineCount} isPublished={isPublished} disabled={!ready} onRegenerate={(v,meta)=>generate({...speaker,id:speaker?.id||'voice-'+asset.id,name:speaker?.name||asset.name,role:speaker?.role||'narrator',voiceId:v.id,voiceName:v.name,voiceLanguage:v.language},meta)}/></>}
-      </div>
-      <p className="vre-instruction">语气随台词自动调整。想重读某个词或说得更轻快，直接写在修改意见里。</p>
      </div>:<>
      <p className="vre-instruction">填写视频修改要求，或上传本地视频替换。</p><textarea className="vre-input" aria-label="视频修改要求" placeholder="描述要如何修改视频…" value={inputs.video} onChange={e=>setInputs({...inputs,video:e.target.value})}/><div className="vre-video-actions"><button className="vc-btn primary" disabled={!ready||!inputs.video.trim()} onClick={()=>generate()}>生成</button><button className="vc-btn" onClick={()=>fileInput.current?.click()}><Upload size={13}/>本地上传</button></div>
     </>}

@@ -1,3 +1,4 @@
+import {assignBrands} from '../../data/videoCourseware/brandVoices';
 import { adaptLesson, resolveReading } from '../../data/videoCourseware/teachingPlan';
 import { videoVoices } from '../../data/videoCourseware/voiceCatalog';
 import {scheduleReview, carryReviewToSettingsVersion} from '../NextVersion/reviewState';
@@ -111,11 +112,12 @@ export function startVideoProject(conversationId:string,request:string,attachmen
    if(base)speakers[speakers.indexOf(base)]=speaker;else speakers.push(speaker);
  });
  if(fixture.id==='generic'){
+   assignBrands(speakers,request,fixture.subject==='英语');
    for(let i=speakers.length-1;i>=0;i--){
     const sp=speakers[i];
-    if(!sp.ipRoleId&&roles.length&&sp.role==='character'){speakers.splice(i,1);continue}
+    if(!sp.ipRoleId&&roles.length&&sp.role==='character'&&sp.name==='引导角色'){speakers.splice(i,1);continue}
     if(!sp.voiceId&&!sp.ipRoleId){
-     const v=videoVoices.find(x=>x.name===(sp.role==='narrator'?(fixture.subject==='英语'?'平静女声':'知性女声'):'暖心女声'));
+     const v=videoVoices.find(x=>x.name===(fixture.subject==='英语'?'平静女声':sp.role==='narrator'?'知性女声':'暖心女声'));
      if(v)Object.assign(sp,{voiceId:v.id,voiceName:v.name,voiceLanguage:v.language});
     }
    }

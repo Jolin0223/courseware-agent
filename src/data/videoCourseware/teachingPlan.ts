@@ -18,6 +18,10 @@ export function planLesson(text:string,inputs:UploadedAttachment[]=[]){
  const word=inputs.find(a=>a.teachingSource?.type==='word-book')?.teachingSource;
  const unit=word?undefined:matchWordBookFromPrompt(text);
  const words=word?.wordItems||unit?.words;
+ if(!b&&!words?.length&&/问候/.test(text)&&/Cindy/i.test(text)&&/Oscar/i.test(text)&&/PW/i.test(text))return {
+  rows:[['见面打招呼','Cindy 走进教室向 Oscar 说早上好，听一听 Oscar 怎么回答。'],['听懂问候','Oscar 问 How are you? 请学生选出合适的回答，再听 Cindy 示范。'],['同桌轮流问答','同桌一人扮演 Cindy，一人扮演 Oscar。交换角色，再问候一次。']],
+  title:'英语问候',goal:'听懂早晨见面时的英语问候，能主动打招呼并回应同伴。',style:'清晨的教室，暖黄色阳光照进窗户。两人对话时依次点亮对应的对话框。',subject:'英语',grade:'三年级',source:'双语 PW'
+ };
  if(!b&&!words?.length)return;
  const prose=b?.title==='甄女';
  const activity=/换.*玩法|配音挑战|换.*互动|分角色朗读|角色扮演|给甄女配音/.test(text)&&!/换回接话|改回接话/.test(text);

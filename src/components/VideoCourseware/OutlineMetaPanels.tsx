@@ -1,3 +1,4 @@
+import {brandById} from '../../data/videoCourseware/brandVoices';
 import { useEffect, useState } from 'react';
 import { BookText, Eye, Play, Square, Volume2 } from 'lucide-react';
 import { resolveReading } from '../../data/videoCourseware/teachingPlan';
@@ -89,14 +90,14 @@ export function RoleVoiceConfirmPanel({
     <section className="omp-roles" aria-label="角色与声音确认">
       <div className="omp-roles-head">
         <strong><Volume2 size={15} />角色与声音</strong>
-        <small>按角色匹配声音，语气随台词自动调整</small>
+        <small>优先匹配品牌角色声音，语气自动调整</small>
       </div>
 
       {bindings.map(binding => {
         const role = IP_ROLES.find(r => r.id === binding.ipRoleId);
         if (!role) return null;
         const silent=!project.speakers.some(s=>s.ipRoleId===role.id);
-        const released=releasedFor(role);
+        const released=!binding.tempVoice?brandById(binding.voiceId)||releasedFor(role):undefined;
         const temporary=!!(binding.tempVoice && binding.voiceId && binding.voiceName);
         const sample=sampleFor(binding.voiceId);
         return (
@@ -107,11 +108,11 @@ export function RoleVoiceConfirmPanel({
                 <b>{role.name}</b>
 
                 <span className={`omp-pill ${silent || temporary || released ? 'ok' : 'warn'}`}>
-                  {silent ? '本课无台词' : temporary ? `通用配音 · ${binding.voiceName}` : released ? `官方声音 · ${released.name}` : role.voiceStatusLabel}
+                  {silent ? '本课无台词' : temporary ? brandById(binding.voiceId) ? `本课配音 · ${binding.voiceName}` : `通用配音 · ${binding.voiceName}` : released ? `品牌角色 · ${released.name}` : role.voiceStatusLabel}
                 </span>
               </div>
               <p className="omp-role-desc">
-                {silent ? '本课只使用角色形象。' : temporary ? '固定声音暂不可用。本节使用通用配音，可试听或更换。' : released ? '全课沿用同一声音。' : role.voiceNote}
+                {silent ? '本课只使用角色形象。' : temporary ? '本课使用所选配音，不改变角色默认声音。' : released ? '按角色名自动匹配，全课使用同一声线。' : role.voiceNote}
               </p>
             </div>
             <div className="omp-role-actions">
@@ -147,9 +148,9 @@ export function RoleVoiceConfirmPanel({
           <div className="omp-role-main">
             <div className="omp-role-title">
               <b>{s.name}</b>
-              <span className="omp-pill gen">{s.role === 'narrator' ? '旁白' : '原创配角'}</span>
+              <span className="omp-pill gen">{brandById(s.voiceId) ? '品牌角色声音库' : s.role === 'narrator' ? '旁白' : '通用配音'}</span>
             </div>
-            <p className="omp-role-desc">当前音色：{s.voiceName || '知性女声'}{s.role === 'narrator' ? '（仅绑定声音，不占画面）' : ''}</p>
+            <p className="omp-role-desc">{brandById(s.voiceId)?.description}　当前音色：{s.voiceName || '知性女声'}{s.role === 'narrator' ? '（仅绑定声音，不占画面）' : ''}</p>
           </div>
           <div className="omp-role-actions">
             <button type="button" className="omp-play" disabled={!sampleFor(s.voiceId)} onClick={() => togglePlay(s.id, sampleFor(s.voiceId), s.voiceName || s.name)} aria-label={"试听"+s.name}>
@@ -157,7 +158,7 @@ export function RoleVoiceConfirmPanel({
             </button>
             {!readOnly && (
               <VideoVoicePicker
-                context="role" preferredLanguage={s.voiceLanguage==='en-GB'||/英语|英音|英文/.test(project.request)?'en-GB':'zh-CN'} character={s.role==='character'} selectedVoice={s.voiceId}
+                context="role" preferredLanguage={s.voiceLanguage==='en-GB'?'en-GB':'zh-CN'} character={s.role==='character'} selectedVoice={s.voiceId}
                 assetName={s.name}
                 speakerName={s.name}
                 triggerLabel="更换"

@@ -1,3 +1,4 @@
+import {brandByName} from './brandVoices';
 export type IpStage = 'preschool' | 'lower' | 'upper';
 
 export interface IpRoleSpec {
@@ -103,5 +104,6 @@ function firstMention(role:IpRoleSpec,text:string){
  return Math.min(...indexes);
 }
 export function releasedFor(role:IpRoleSpec) {
+  if(role.id!=='pax')return brandByName(role.id==='bubu'?'小象布布':'小鹿东东');
   return role.voiceStatus==='ready' && role.releasedVoice?.id ? role.releasedVoice : undefined;
 }

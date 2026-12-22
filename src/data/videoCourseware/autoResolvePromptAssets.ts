@@ -106,6 +106,7 @@ function requestedWords(text:string,unit?:AutoWordBookUnit){
 }
 export function matchWordBookFromPrompt(text: string): AutoWordBookUnit | undefined {
   const q = text.toLowerCase();
+  if (/\bpw\d*\b/i.test(text)) return undefined;
   const wantsEnglishUnit =
     /(单词|词汇|词书|英语|英音|人教|pep|pu1|unit\s*1|第一单元|上学期|上册)/i.test(text);
   if (!wantsEnglishUnit||!/(词书|单词|词汇|英语|英音|pep|pu1|unit|文具)/i.test(q)||!/(第一单元|unit\s*1\b|文具|classroom|family)/i.test(q)||/下册|unit\s*[2-9]|第[二三四五六]单元/.test(q)) return undefined;

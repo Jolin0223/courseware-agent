@@ -8,7 +8,7 @@ import { buildVideoShots } from '../../data/videoCourseware/planning';
 import { startVideoProject, finishVideoProject, ensureWorkflowMessage, restoreVideoConversations } from '../VideoCourseware/workflow';
 import { createWindowClone, resolveVideoCloneSnapshot } from '../../utils/cloneWindow';
 // A review deep link opens a single deterministic sample. Never seed other lessons or overwrite a teacher's project.
-export async function openReview1222Demo(cancelled:()=>boolean,step:'outline'|'words'|'home'|'partner'|'scenes'|'preview'|'discussion'='outline'){
+export async function openReview1222Demo(cancelled:()=>boolean,step:'outline'|'brand'|'words'|'home'|'partner'|'scenes'|'preview'|'discussion'='outline'){
  await Promise.resolve();
  if(!useVideoCoursewareStore.persist.hasHydrated())await new Promise<void>(resolve=>{const stop=useVideoCoursewareStore.persist.onFinishHydration(()=>{stop();resolve();});});
  if(cancelled())return;
@@ -19,10 +19,10 @@ export async function openReview1222Demo(cancelled:()=>boolean,step:'outline'|'w
   useConversationStore.getState().setActiveConversation(null);useUIStore.getState().closePreview();return;
  }
  const prepared=['preview','scenes','discussion'].includes(step);
- const request=prepared?wukongFixture.request:step==='words'?'用盼盼带三年级学人教版上册第一单元英语单词，只教 book 和 ruler，配标准英音。':'用小低布布讲解妙笔三年级秋《甄女》，保留原文，讲清句意和通假字。';
- const key='courseware-review-v13-'+step;
+ const request=step==='brand'?'请用双语 PW 的 Cindy 和 Oscar 带三年级学生练习英语问候，两人轮流提问，再请同桌互换角色。':prepared?wukongFixture.request:step==='words'?'用盼盼带三年级学人教版上册第一单元英语单词，只教 book 和 ruler，配标准英音。':'用小低布布讲解妙笔三年级秋《甄女》，保留原文，讲清句意和通假字。';
+ const key=(step==='outline'||step==='brand'?'courseware-review-brand-':'courseware-review-v13-')+step;
  const chat=useConversationStore.getState(),store=useVideoCoursewareStore.getState();
- const title=prepared?step==='preview'?'雨字头 · 课堂预览':step==='discussion'?'雨字头 · 讨论方案':'雨字头 · 场景方案':step==='words'?'盼盼 · 英语单词':'布布 · 《甄女》';
+ const title=step==='brand'?'Cindy 和 Oscar · 英语课堂':prepared?step==='preview'?'雨字头 · 课堂预览':step==='discussion'?'雨字头 · 讨论方案':'雨字头 · 场景方案':step==='words'?'盼盼 · 英语单词':'布布 · 《甄女》';
  const old=localStorage.getItem(key)||'';
  const saved=store.projects['video-'+old];
  const resume=saved?.request===request&&chat.conversations.some(x=>x.id===old);

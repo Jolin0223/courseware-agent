@@ -71,3 +71,14 @@
 .vvp-clean .vvp-tabs button+button,.vvp-clean .vvp-categories button+button{margin-left:4px}
 .vvp-clean .vvp-title,.vvp-clean .vvp-head,.vvp-clean .vvp-categories,.vvp-clean .vvp-range,.vvp-clean .vvp-v2-foot,.vvp-desc{flex-shrink:0}
 @media(max-width:480px){.vvp-clean .vvp-search input{width:84px}.vvp-clean .vvp-head{flex-wrap:wrap}.vvp-clean .vvp-v2-foot{padding:10px 14px}.vvp-clean .vvp-v2-foot small{max-width:48%}}
+.vvp-clean.vvp-dropdown{width:566px;overflow-y:auto}
+.brand-filters{padding:9px 22px 0;flex-shrink:0}
+.brand-filter,.brand-summary{display:flex;align-items:center;flex-wrap:wrap;font-size:13px;color:#526880;margin:5px 0}
+.brand-filter b{min-width:51px;font-weight:500}
+.brand-filter button,.brand-summary button{border:0;background:transparent;color:#41566e;font:inherit;cursor:pointer;border-radius:14px;padding:4px 14px;margin-right:3px}
+.brand-filter button:hover,.brand-filter button[aria-pressed=true]{background:#ddf5ef;color:#006c5c;font-weight:600}
+.brand-summary{border-top:1px solid #e6edf2;margin-top:10px;padding-top:6px;justify-content:space-between;font-size:12px}
+.brand-summary button{color:#087465;padding-right:0}
+.brand-letter{background:#e5f5f1;color:#056d5f;width:34px;height:34px;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:16px;font-weight:600}
+.vvp-clean .vvp-list{max-height:306px}
+@media(max-width:550px){.vvp-clean .vvp-head{flex-wrap:wrap}.brand-filter button{padding:4px 8px}.vvp-clean .vvp-list{min-height:140px}.vvp-clean .vvp-search{margin-top:6px}}

@@ -2,6 +2,7 @@
 // A nomodule-only polyfill would leave Chromium 69 with an empty screen.
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const esbuild = require('esbuild');
 const babel = require('@babel/core');
 const acorn = require('acorn');
@@ -57,6 +58,11 @@ const output = babel.transformSync(legacyScript.outputFiles[0].text, {
   babelrc:false,configFile:false,compact:true,comments:false
 }).code;
 acorn.parse(output, {ecmaVersion:5,allowReserved:true});
-acorn.parse(fs.readFileSync('dist/teacher-tools/teacher-tools.js','utf8'), {ecmaVersion:5});
+const ttSource = fs.readFileSync('dist/teacher-tools/teacher-tools.js','utf8');
+acorn.parse(ttSource, {ecmaVersion:5});
+const ttHash = crypto.createHash('sha256').update(ttSource).digest('hex').slice(0, 10);
+const ttHtmlPath = path.resolve('dist/teacher-tools/index.html');
+const ttHtml = fs.readFileSync(ttHtmlPath, 'utf8').replace(/(["'])teacher-tools\.js(?:\?v=[^"']*)?\1/g, `$1teacher-tools.js?v=${ttHash}$1`);
+fs.writeFileSync(ttHtmlPath, ttHtml);
 fs.writeFileSync(path.join(wk,'lesson-v5-legacy.js'),output);
 fs.writeFileSync(path.join(wk,'lesson-v5-legacy.html'),legacyLesson.replace('</body>','<script src="lesson-v5-legacy.js"></script></body>'));

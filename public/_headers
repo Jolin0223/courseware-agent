@@ -4,6 +4,9 @@
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
 
+/teacher-tools/*
+  Cache-Control: no-cache, must-revalidate
+
 /ip-assets/bubu-1.mp3
   Cache-Control: no-store
 /ip-assets/bubu-2.mp3

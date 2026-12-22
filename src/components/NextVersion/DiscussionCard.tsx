@@ -1,13 +1,15 @@
+import {discuss} from './discuss';
+import {partnerName} from './classicPartner';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { dialogueMarkdown } from './dialogueMarkdown';
 import { useDialogueStream, startDialogueStream } from './dialogueStream';
 import { useState } from 'react';
-import { Copy, Check, Pencil } from 'lucide-react';
+import { Copy, Check, Pencil, BookOpen, ArrowRight, RefreshCw } from 'lucide-react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { DiscussionPlan } from './state';
-import { handoff } from './state';
+import { handoff, useNextVersion } from './state';
 import { useVideoCoursewareStore } from '../../store/videoCoursewareStore';
 import { useConversationStore } from '../../store/conversationStore';
 import toast from '../../utils/toast';
@@ -31,7 +33,9 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
  const streaming=Boolean(plan.stream?.status==='streaming' && active);
  const complete=!plan.stream || plan.stream.status==='complete';
  const text=plan.stream?.body ?? dialogueMarkdown(reply,plan.request);
+ const selected=useNextVersion(s=>s.partners[plan.conversationId]);
  const disabled=editing||stale||superseded||sent||!complete;
+ const canChange=plan.partner==='classic'&&selected==='classic'&&reply.draft?.text.includes('替甄女接话');
  const transfer=(send:boolean)=>{
   if(disabled||!reply.draft)return;
   const accepted=handoff({
@@ -50,7 +54,8 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
    toast(send?'已提交，开始处理':'已填入输入区，可以继续编辑');
   }
  };
- return <section className="nv-dialogue" data-stream-state={streaming?'streaming':interrupted?'interrupted':plan.stream?.status||'complete'} aria-label="AI 对话回复">
+ return <section className={'nv-dialogue'+(plan.partner?' nv-partner-reply':'')} data-stream-state={streaming?'streaming':interrupted?'interrupted':plan.stream?.status||'complete'} aria-label="AI 对话回复">
+  {plan.partner&&<div className="nv-byline"><BookOpen size={17}/>{partnerName}</div>}
   {plan.projectId && <div className="nv-dialogue-context">基于第 {plan.baseVersion} 版课件</div>}
   <div className="nv-dialogue-text" aria-busy={streaming}>
    <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{img:()=>null, a:({children})=><span>{children}</span>}}>{text}</ReactMarkdown>
@@ -73,7 +78,9 @@ export default function DiscussionCard({plan}:{plan:DiscussionPlan}) {
     </div>}
   </div>}
   {!streaming && text && <div className="nv-dialogue-actions">
-   {complete&&!disabled&&reply.kind==='reading'&&reply.draft&&!reply.confirmation&&<button onClick={()=>transfer(false)}>带入生成课件</button>}
+   {complete&&!disabled&&reply.kind==='reading'&&reply.draft&&!reply.confirmation&&<button className="nv-adopt" onClick={()=>transfer(false)}>带入生成课件<ArrowRight size={15}/></button>}
+   {complete&&!disabled&&canChange&&<button className="nv-again" onClick={()=>discuss(plan.conversationId,'把接话换成分角色朗读，保留教学目标和画面。',[])}><RefreshCw size={14}/>换成分角色朗读</button>}
+   {complete&&plan.partner&&reply.draft&&disabled&&<span className="nv-past">{stale?'已进入课件确认':superseded?'已有更新的讨论':'已带入生成课件'}</span>}
    <button aria-label="复制回复"  onClick={async()=>{
     try{await navigator.clipboard.writeText(text);setCopied(true)}catch{toast('复制失败，请选择文本复制')}
    }}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'已复制':'复制'}</button>

@@ -20,12 +20,12 @@ export function planLesson(text:string,inputs:UploadedAttachment[]=[]){
  const words=word?.wordItems||unit?.words;
  if(!b&&!words?.length)return;
  const prose=b?.title==='甄女';
- const activity=/换.*玩法|配音挑战|换.*互动/.test(text);
+ const activity=/换.*玩法|配音挑战|换.*互动|分角色朗读|角色扮演|给甄女配音/.test(text)&&!/换回接话|改回接话/.test(text);
  const explanation=/句意|释义|通假字|注音/.test(text)&&!/反问/.test(text);
  const rows=prose?[
   ['书房里的疑问','兄长走近正在读书的甄女。先猜一猜，他为什么要拦住她？'],
   ['听兄长发问','随画面分句听读。读到“将焉用耶”停下，用自己的话说说兄长的意思。'],
-  [activity?'给甄女配音':'替甄女接话',activity?'同桌分角色朗读，先读出疑问，再读出坚定。点击原句听示范。':'全班先说，代表点选回应气泡。再听甄女原话，比较她和兄长的语气。'],
+  [activity?'分角色朗读':'替甄女接话',activity?'同桌一人读兄长，一人读甄女。交换角色再读，点原句听示范，说说哪几个字读出了反问的语气。':'全班先说，代表点选回应气泡。再听甄女原话，比较她和兄长的语气。'],
   explanation?['读懂“女工”','点开“女工”看注释，理解“工”同“功”。对照译文说说甄女为什么读书。']:['找出两个反问句','辨认“将焉用耶”和“何由知之”，把“未有不学”作为陈述句对照。选完在原处说明理由。'],
   ['回到原文','跟读后合上提示，沿着“喜读书、兄长发问、甄女回应”的线索复述。']
  ]:b?[
@@ -40,7 +40,15 @@ export function planLesson(text:string,inputs:UploadedAttachment[]=[]){
  const title=b?'《'+b.title+'》':word?.name||unit!.label;
  const goal=prose?explanation?'读准“甄”，结合“女工”的注释读懂兄长的问话，用自己的话说出甄女坚持读书的理由。':'读懂兄长与甄女的对话，找出两个反问句，读出两人不同的语气。':b?'有节奏地朗读'+title+'，结合注释和画面说出诗句的意思。':'听懂并说出本课单词，能在生活情境中使用其中两个词。';
  const style=prose?'暖光书房，木案和书简贯穿全课。人物用圆润的三维造型，米色题板配深棕大字，重点词用朱红色。回应气泡放在中下方，避开人脸和字幕。':b?'沿用同一幅诗境，诗句逐行点亮。留白处显示释义，重点字用主题色。':'明亮教室，实物图清晰，听辨时隐藏答案文字。';
- return {rows,title,goal,style,subject:b?'语文':'英语',grade:b?.grade||unit?.grade||word?.wordBook?.grade||'',source:b?b.book+' · '+b.grade+b.term+' '+title:title};
+ // The editable plan is the source for this demo. A different lesson starts fresh.
+ const draft=text.split(/\r?\n/);
+ const adopted=b&&draft[0].includes('讲解'+b.book+' · '+b.grade+b.term+' '+title);
+ if(adopted){
+   const steps=draft.map(line=>line.match(/^\d+\.\s*([^｜]+)｜(.+)$/)).filter((x):x is RegExpMatchArray=>Boolean(x));
+   if(steps.length) rows.splice(0,rows.length,...steps.map(m=>[m[1],m[2]]));
+ }
+ const field=(prefix:string,fallback:string)=>adopted?draft.find(l=>l.startsWith(prefix))?.slice(prefix.length).trim()||fallback:fallback;
+ return {rows,title,goal:field('教学目标：',goal),style:field('画面：',style),subject:b?'语文':'英语',grade:b?.grade||unit?.grade||word?.wordBook?.grade||'',source:b?b.book+' · '+b.grade+b.term+' '+title:title};
 }
 
 export function adaptLesson(f:LessonFixture,request:string,inputs:UploadedAttachment[]){

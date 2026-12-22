@@ -1,3 +1,4 @@
+import { PartnerPicker } from '../NextVersion/PartnerPicker';
 import { useReviewDrafts } from '../NextVersion/reviewState';
 import { useDialogueStream, interruptDialogue } from '../NextVersion/dialogueStream';
 import { HANDOFF, useNextVersion, type ComposerHandoff } from '../NextVersion/state';
@@ -575,6 +576,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const interactionMode = useNextVersion(s => s.modes[modeKey] || 'generate');
   const isDiscussionChat = useNextVersion(s => Boolean(currentConversationId && s.videoChats[currentConversationId]));
   const supportsDiscussion = videoAccess && (centered ? effectiveFormat === 'video' : Boolean(currentVideo || isDiscussionChat));
+  const selectedPartner = useNextVersion(s=>s.partners[modeKey]);
   const discussing = supportsDiscussion && interactionMode === 'discuss';
   useEffect(()=>{
     if(!currentConversationId || centered)return;
@@ -595,6 +597,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
         else if (d.source === 'dialogue') toast('输入框还有未发送修改草稿，请先处理，或点击「继续编辑」合并后再发送');
         else toast('输入框还有草稿，请先发送，或选择填入场景修改合并编辑');
         return;
+      }
+      if(d.source==='dialogue' && !d.send && !currentVideo && text.trim() && !text.includes(d.text || '')){
+        toast('输入框还有未发送内容，请先发送或清空，再带入教学方案');return;
       }
       if(!d.keepDiscussion)useNextVersion.getState().setMode(modeKey, 'generate');
       if (d.send && !currentVideo) {
@@ -689,6 +694,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const hasMaterialContext = Boolean(teachingUsageGuidance || imageFiles.length > 0 || documentFiles.length > 0);
 
   const materialUsagePlaceholder = (() => {
+    if (discussing && !currentVideo && selectedPartner==='classic') return '想讲哪篇古诗文？告诉我篇名、年级或这节课的重点。';
     if (discussing) return '聊聊课件想法，或询问当前课件的内容';
     if (teachingUsageGuidance) return teachingUsageGuidance.placeholder;
     if (imageFiles.length > 0 && documentFiles.length > 0) {
@@ -1701,6 +1707,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 onUpdate={updateTeachingAttachment}
                 onEditEnd={() => setEditingTeachingAttachment(null)}
               />
+              {discussing && !currentVideo && <PartnerPicker id={modeKey} text={text}
+                disabled={disabled||dialogueStreaming} focus={()=>textareaRef.current?.focus()}/>}
               <TeachingContentPreviewModal
                 attachment={previewTeachingAttachment}
                 onClose={() => setPreviewTeachingAttachmentId(null)}

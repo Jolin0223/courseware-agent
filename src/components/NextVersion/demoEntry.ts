@@ -8,12 +8,13 @@ import { buildVideoShots } from '../../data/videoCourseware/planning';
 import { startVideoProject, finishVideoProject, ensureWorkflowMessage, restoreVideoConversations } from '../VideoCourseware/workflow';
 import { createWindowClone, resolveVideoCloneSnapshot } from '../../utils/cloneWindow';
 // A review deep link opens a single deterministic sample. Never seed other lessons or overwrite a teacher's project.
-export async function openReview1222Demo(cancelled:()=>boolean,step:'outline'|'words'|'home'|'scenes'|'preview'|'discussion'='outline'){
+export async function openReview1222Demo(cancelled:()=>boolean,step:'outline'|'words'|'home'|'partner'|'scenes'|'preview'|'discussion'='outline'){
  await Promise.resolve();
  if(!useVideoCoursewareStore.persist.hasHydrated())await new Promise<void>(resolve=>{const stop=useVideoCoursewareStore.persist.onFinishHydration(()=>{stop();resolve();});});
  if(cancelled())return;
  restoreVideoConversations();
- if(step==='home'){
+ if(step==='home'||step==='partner'){
+  useNextVersion.getState().setPartner('new');
   useVideoComposer.getState().setFormat('video');useNextVersion.getState().setMode('new','discuss');
   useConversationStore.getState().setActiveConversation(null);useUIStore.getState().closePreview();return;
  }

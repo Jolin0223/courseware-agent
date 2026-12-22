@@ -2287,7 +2287,11 @@ export default function GeneratorPage() {
   const [chatWidth, setChatWidth] = useState(DEFAULT_CHAT_WIDTH_WITH_PREVIEW);
   const [isDragging, setIsDragging] = useState(false);
   const [frameworkDone, setFrameworkDone] = useState(false);
-  const [draftPrompt, setDraftPrompt] = useState('');
+  const [draftPrompt, setDraftPrompt] = useState(()=>{
+    const params=new URLSearchParams(location.search);
+    return params.get('demoEntry')==='review-1222'&&params.get('step')==='partner'
+      ? '用小低布布给三年级讲妙笔《甄女》，怎么让学生听出反问的语气？' : '';
+  });
   const [draftVersion, setDraftVersion] = useState(0);
   const [pendingPreviewAnnotationState, setPendingPreviewAnnotationState] = useState<{
     conversationId: string | null;
@@ -2790,6 +2794,11 @@ export default function GeneratorPage() {
     if (generationPreferences.interactionMode === 'discuss' && (videoProject || generationPreferences.contentFormat === 'video')) {
       if (!hasVideoCoursewareAccess() || (videoProject && isVideoChatLocked(videoProject))) return;
       const id = activeConversationId || createNewConversation(text || '讨论视频课件方案');
+      if(!activeConversationId){
+        const nv=useNextVersion.getState();
+        nv.setPartner(id,nv.partners.new);
+        nv.setPartner('new');
+      }
       discuss(id, text || '请结合这些教学材料，讨论课件优化方案', attachments, videoProject);
       setDraftPrompt(''); setPhase('input'); return;
     }

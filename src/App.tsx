@@ -59,7 +59,7 @@ function AppContent() {
   useEffect(()=>{
     const entry=new URLSearchParams(location.search).get('demoEntry');
     if(entry==='next-version'||entry==='discussion'){let cancelled=false;void openNextVersionDemo(()=>cancelled,entry==='discussion');return()=>{cancelled=true;};}
-    if(entry==='review-1222'){const step=(new URLSearchParams(location.search).get('step')||'outline') as 'outline'|'home'|'words'|'scenes'|'preview';let cancelled=false;void openReview1222Demo(()=>cancelled,step);return()=>{cancelled=true;};}
+    if(entry==='review-1222'){const step=(new URLSearchParams(location.search).get('step')||'outline') as 'outline'|'partner'|'home'|'words'|'scenes'|'preview';let cancelled=false;void openReview1222Demo(()=>cancelled,step);return()=>{cancelled=true;};}
     if(entry==='video-clone'||entry==='video-clone-source'){let cancelled=false;void openVideoCloneDemo(()=>cancelled,entry==='video-clone');return()=>{cancelled=true;};}
     if(!failureDemoAvailable||!entry||!(entry in failureDemoEntries))return;
     let cancelled=false;

@@ -1,3 +1,4 @@
+import {planWithPartner} from './classicPartner';
 import { startDialogueStream, useDialogueStream } from './dialogueStream';
 import { replyToDialogue } from './dialogueReply';
 import type { UploadedAttachment } from '../../types';
@@ -15,9 +16,10 @@ export function discuss(conversationId:string,request:string,attachments:Uploade
  const carry=previous && !previous.reply?.cancelled && previous.projectId===project?.id && previous.baseVersion===project?.revision ? previous.attachments : [];
  const added=Array.from(new Map([...carry,...attachments].map(a=>[a.id,a])).values());
  const allAttachments=Array.from(new Map([...(project?.attachments||[]),...added].map(a=>[a.id,a])).values());
- const reply = replyToDialogue(request, previous, project, allAttachments);
+ const partner=!project && useNextVersion.getState().partners[conversationId]==='classic'?'classic':undefined;
+ const reply = partner ? planWithPartner(request,previous) : replyToDialogue(request, previous?.partner?undefined:previous, project, allAttachments);
  const plan:DiscussionPlan = {
-  id:crypto.randomUUID(), discussion:true, conversationId, projectId:project?.id,
+  id:crypto.randomUUID(), partner, discussion:true, conversationId, projectId:project?.id,
   baseVersion:project?.revision, request, context, proposal:reply.text, reply, attachments:added,
  };
  useNextVersion.getState().markVideo(conversationId);useNextVersion.getState().setMode(conversationId,'discuss');

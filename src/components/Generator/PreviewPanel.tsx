@@ -1,3 +1,4 @@
+import { teacherMediaCapabilities } from '../VideoCourseware/runtime';
 import { teacherButtonOptions } from '../VideoCourseware/teacherButtonOptions';
 import type { TeacherToolsConfig, PlaybackSettings } from '../../data/videoCourseware/model';
 import { useVideoCoursewareStore, videoProjectForCourseware } from '../../store/videoCoursewareStore';
@@ -351,9 +352,12 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const supportsTeacherTools = videoProject?.workflowVersion === 5 && videoProject.fixtureId === 'wukong';
   const teacherSettingsBusy = Boolean(videoProject && (videoProject.phase !== 'ready' || videoProject.courseDraft?.status === 'generating' || Object.values(videoProject.sceneRevisions || {}).some(revision => revision.status === 'generating')));
   const canEditTeacherSettings = supportsTeacherTools && selectedVersion === latestVersion?.version && !isRemovedVersion;
-  // The Wukong demo has a mixed soundtrack. Keep the unavailable option visible.
-  const canSeparateNarration = false;
-  const availableButtons = teacherButtonOptions.filter(o => o.key !== 'showNarrationToggle' || canSeparateNarration);
+  const capabilities = teacherMediaCapabilities(videoProject ?? undefined);
+  const unavailableReasons: Partial<Record<keyof TeacherToolsConfig, string>> = {
+    showSubtitlesToggle: capabilities.hasIndependentSubtitles ? undefined : '无独立字幕',
+    showNarrationToggle: capabilities.narrationSeparable ? undefined : '已混音',
+  };
+  const availableButtons = teacherButtonOptions.filter(o => !unavailableReasons[o.key]);
   const teacherOptionsChanged = (settings: PlaybackSettings) =>
     showSceneNavigation !== (settings.showSceneNavigation !== false) ||
     availableButtons.some(({key}) => (teacherButtons[key] !== false) !== (settings.teacherToolsConfig?.[key] !== false));
@@ -1129,18 +1133,18 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
       {coursewareSettingsVersion !== null && videoProject && (
         <VideoModal title="课件设置" onClose={() => setCoursewareSettingsVersion(null)} className="vc-courseware-settings-modal">
           <label className="vc-courseware-setting-row">
-            <span><strong>显示教师工具</strong><small>{showSceneNavigation ? '播放时默认收起，点箭头展开。' : '整条工具栏和目录入口均隐藏。可回到这里重新开启。'}</small></span>
+            <strong>显示教师工具</strong>
             <input type="checkbox" role="switch" aria-label="显示教师工具" checked={showSceneNavigation} onChange={event => { setShowSceneNavigation(event.target.checked); setLastButtonWarning(false); }} />
             <span className="vc-courseware-setting-switch" aria-hidden="true" />
           </label>
-          {showSceneNavigation && <div className="vc-tool-options">
-            <strong>工具栏按钮</strong>
+          {showSceneNavigation && <div className="vc-tool-options" role="group" aria-label="工具栏按钮">
             <div className="vc-tool-grid">
               {teacherButtonOptions.map(({key,label,icon}) => {
-                const available = key !== 'showNarrationToggle' || canSeparateNarration;
+                const reason = unavailableReasons[key];
+                const available = !reason;
                 const checked = available && teacherButtons[key] !== false;
                 return <label key={key} className={!available ? 'unavailable' : checked ? 'selected' : ''}>
-                  <input type="checkbox" checked={checked} disabled={!available} onChange={e=>{
+                  <input type="checkbox" checked={checked} aria-label={label} aria-describedby={reason ? key : undefined} disabled={!available} onChange={e=>{
                     if (!e.target.checked && !availableButtons.some(o => o.key !== key && teacherButtons[o.key] !== false)) {
                       setLastButtonWarning(true);
                       return;
@@ -1148,15 +1152,12 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
                     setTeacherButtons({...teacherButtons,[key]:e.target.checked});
                     setLastButtonWarning(false);
                   }}/>
-                  {icon}<span>{label}</span>
+                  {icon}<span>{label}</span>{reason && <small id={key}>{reason}</small>}
                 </label>;
               })}
             </div>
-            {lastButtonWarning && <div className="vc-last-tool" role="alert">至少保留一个按钮。如需全部隐藏，请关闭上方「显示教师工具」。</div>}
-            <small>仅改变按钮显示，快捷键和字幕设置保持不变。</small>
-            {!canSeparateNarration && <small>本课旁白与角色声音已混合，无法单独控制。</small>}
+            {lastButtonWarning && <div className="vc-last-tool" role="alert">全部隐藏请关闭「显示教师工具」。</div>}
           </div>}
-          <p className="vc-tools-note">仅对本课新版本生效，历史版本和已发布内容保持原样。</p>
           <div className="vc-actions">
             <button type="button" className="vc-btn" onClick={() => setCoursewareSettingsVersion(null)}>取消</button>
             <button type="button" className="vc-btn primary" disabled={teacherSettingsBusy || coursewareSettingsVersion !== videoProject.revision || !teacherOptionsChanged(videoProject.composition)} onClick={saveTeacherSettings}>保存为新版本</button>

@@ -6,7 +6,7 @@ import { enqueueScene, sceneGenerationIssues } from '../../data/videoCourseware/
 import { advanceSceneRevisions } from './sceneRevisionActions';
 import { advanceCourseDraft } from './courseDraftActions';
 import { compileOutline, makeOutline, outlineIssues, initialSceneContent } from '../../data/videoCourseware/outline';
-import { runtimeSettings, runtimeURL } from './runtime';
+import { runtimeSettings, runtimeURL, teacherMediaCapabilities } from './runtime';
 import { buildCoursewareShellHTML } from './sceneNavigationShell';
 import { useEffect } from 'react';
 import type { Courseware, CoursewareResult, GenerationPreferences, UploadedAttachment, ConversationMessage } from '../../types';
@@ -134,11 +134,12 @@ export function startVideoProject(conversationId:string,request:string,attachmen
 }
 export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSettings=project.composition){
  const url=runtimeURL(project,composition);if(!url)return '';
+ const capabilities=teacherMediaCapabilities(project);
  const navigation=project.fixtureId==='wukong'&&project.workflowVersion===5&&project.segments.length>1&&composition.showSceneNavigation!==false?{
   theme:'wukong' as const,
   scenes:project.segments.map(scene=>({id:scene.id,title:scene.title})),
   chapters:project.chapters?.map(chapter=>({title:chapter.title,sceneIds:chapter.segmentIds}))||[],
-  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:false,
+  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:capabilities.narrationSeparable,
   teacherToolsConfig:{
    defaultPosition:composition.teacherToolsConfig?.defaultPosition||'bottom-right',
    defaultExpanded:Boolean(composition.teacherToolsConfig?.defaultExpanded),
@@ -148,7 +149,7 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
    showPlayButton:composition.teacherToolsConfig?.showPlayButton!==false,
    showNextButton:composition.teacherToolsConfig?.showNextButton!==false,
    showReplayButton:composition.teacherToolsConfig?.showReplayButton!==false,
-   showSubtitlesToggle:composition.teacherToolsConfig?.showSubtitlesToggle!==false,
+   showSubtitlesToggle:capabilities.hasIndependentSubtitles&&composition.teacherToolsConfig?.showSubtitlesToggle!==false,
    showNarrationToggle:composition.teacherToolsConfig?.showNarrationToggle!==false,
   },
  }:undefined;

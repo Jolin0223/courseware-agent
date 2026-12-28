@@ -43,6 +43,9 @@ export interface SceneRevision {
 }
 export interface SceneGenerationJob { id:string; key:string; status:'queued'|'generating'|'ready'|'failed'|'needs-confirmation'; confirmedAt:number; startedAt?:number; error?:string; }
 export interface VideoProject {
+ // Playback capabilities belong to the lesson, independently of user preferences.
+ hasIndependentSubtitles?:boolean;
+ narrationSeparable?:boolean;
  // 'reviewed' is retained for old local drafts; only 'edited' is displayed.
  sceneReviews?:Record<string,{status:'reviewed'|'edited';savedAt:string}>;
  courseDraft?:{messageId?:string;baseVersion:number;snapshot:WorkflowSnapshot;composition:PlaybackSettings;sceneIds:string[];instruction?:string;status:'draft'|'generating'|'failed';startedAt?:number;error?:string};

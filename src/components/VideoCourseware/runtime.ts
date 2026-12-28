@@ -10,6 +10,14 @@ const openingVersion=(project:VideoProject)=>{
 };
 
 // Adapter for the accepted, standalone lesson. Platform settings stay independent of its HTML internals.
+// Older Wukong drafts have a separate HTML subtitle layer and mixed audio.
+export function teacherMediaCapabilities(project?: VideoProject) {
+  return {
+    hasIndependentSubtitles: project?.hasIndependentSubtitles ?? (project?.fixtureId === 'wukong' && project.workflowVersion === 5),
+    narrationSeparable: project?.fixtureId !== 'wukong' && project?.narrationSeparable === true,
+  };
+}
+
 export function runtimeSettings(project:VideoProject, settings:PlaybackSettings) {
   if (project.fixtureId !== 'wukong') return settings;
   const baseline=project.segments.some(s=>s.sourceContent)?wukongFixture:legacyWukongFixture;

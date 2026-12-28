@@ -383,7 +383,7 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
     }
     if (!teacherOptionsChanged(current.composition)) return;
     const teacherToolsConfig = { ...current.composition.teacherToolsConfig, ...teacherButtons };
-    finishVideoProject(current.id, { ...current.composition, showSceneNavigation, teacherToolsConfig }, showSceneNavigation ? '已更新本课的教师工具设置。' : '已隐藏本课的教师工具。', undefined, true);
+    finishVideoProject(current.id, { ...current.composition, showSceneNavigation, teacherToolsConfig }, showSceneNavigation ? '已更新教师工具设置~' : '已隐藏本课的教师工具。', undefined, true);
     setCoursewareSettingsVersion(null);
     toast('课件设置已保存为新版本');
   };

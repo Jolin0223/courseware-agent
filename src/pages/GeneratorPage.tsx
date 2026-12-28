@@ -12,6 +12,8 @@ import { isVideoChatLocked } from '../components/VideoCourseware/chatAvailabilit
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, type UIEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp, ChevronDown, ChevronUp, Headphones, Info, ListChecks, MessageSquare, Mic, RotateCcw, Sparkles } from 'lucide-react';
+import OriginalClip from '../components/VideoCourseware/upload/OriginalClip';
+import { originalIn } from '../components/VideoCourseware/upload/media';
 import ChatInput from '../components/Generator/ChatInput';
 import { hasVideoCoursewareAccess, loadVideoCoursewareAccess, useVideoAccess } from '../utils/videoCoursewareAccess';
 // ChatHistory moved to Sidebar
@@ -1286,6 +1288,7 @@ function UserMessage({
   const [longTextExpanded, setLongTextExpanded] = useState(false);
   const [playwayPromptOpen, setPlaywayPromptOpen] = useState(false);
   const message = typeof content === 'string' ? { text: content } : content;
+  const original = originalIn(message.attachments);
   const images = message.attachments?.filter(file => file.type === 'image' && (!file.id.startsWith('video-example-page-')||/雨字头|悟空借芭蕉扇/.test(message.text||''))) || [];
   const annotationImages = images.filter(file => file.id.startsWith('annotation-'));
   const sceneEdits = message.sceneEdits || [];
@@ -1322,6 +1325,7 @@ function UserMessage({
     <>
       <div className="agent-user-message" style={styles.messageUser}>
         <div className="agent-user-message-stack" style={userMessageStyles.stack}>
+          {original && <OriginalClip clip={original}/>}
           {message.sceneSubmission && <SceneSubmissionMessage message={message}/>}
           {(annotationImages.length > 0 || message.annotationCount || message.sceneEditCount) && (
             <div style={userMessageStyles.annotationGroup}>

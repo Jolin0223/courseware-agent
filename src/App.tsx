@@ -1,3 +1,5 @@
+import {useVideoComposer} from './store/videoCoursewareStore';
+import {useNextVersion} from './components/NextVersion/state';
 import {restoreDiscussions} from './components/NextVersion/restoreDiscussions';
 import {openNextVersionDemo, openVideoCloneDemo, openReview1222Demo} from './components/NextVersion/demoEntry';
 import {openFailureDemo,failureDemoAvailable,failureDemoEntries,type FailureDemoEntry} from './components/VideoCourseware/editFailureDemo';
@@ -58,6 +60,12 @@ function AppContent() {
 
   useEffect(()=>{
     const entry=new URLSearchParams(location.search).get('demoEntry');
+    if(entry==='video-upload'){
+      useConversationStore.getState().setActiveConversation(null);
+      useVideoComposer.getState().setFormat('video');
+      useNextVersion.getState().setMode('new','generate');
+      return;
+    }
     if(entry==='next-version'||entry==='discussion'){let cancelled=false;void openNextVersionDemo(()=>cancelled,entry==='discussion');return()=>{cancelled=true;};}
     if(entry==='review-1222'){const step=(new URLSearchParams(location.search).get('step')||'outline') as 'outline'|'brand'|'partner'|'home'|'words'|'scenes'|'preview';let cancelled=false;void openReview1222Demo(()=>cancelled,step);return()=>{cancelled=true;};}
     if(entry==='video-clone'||entry==='video-clone-source'){let cancelled=false;void openVideoCloneDemo(()=>cancelled,entry==='video-clone');return()=>{cancelled=true;};}

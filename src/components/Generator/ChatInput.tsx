@@ -1,3 +1,5 @@
+import { useOriginalClip } from '../VideoCourseware/upload/useOriginalClip';
+import { examplePrompt } from '../VideoCourseware/upload/media';
 import { PartnerPicker } from '../NextVersion/PartnerPicker';
 import { useReviewDrafts } from '../NextVersion/reviewState';
 import { useDialogueStream, interruptDialogue } from '../NextVersion/dialogueStream';
@@ -578,6 +580,18 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const supportsDiscussion = videoAccess && (centered ? effectiveFormat === 'video' : Boolean(currentVideo || isDiscussionChat));
   const selectedPartner = useNextVersion(s=>s.partners[modeKey]);
   const discussing = supportsDiscussion && interactionMode === 'discuss';
+  const canUploadVideo = supportsDiscussion && !discussing && !currentVideo && !disabled && !dialogueStreaming;
+  const { clip, checking: checkingClip, choose: chooseClip, reset: resetClip, fillExample, button: clipButton, card: clipCard } = useOriginalClip(canUploadVideo);
+  const videoDraft = !!clip || checkingClip;
+  const exampleLoaded = useRef(false);
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    if (!centered || !canUploadVideo || exampleLoaded.current || query.get('demoEntry') !== 'video-upload' || query.get('sample') !== '1') return;
+    exampleLoaded.current = true;
+    fillExample();
+    setText(examplePrompt);
+    onTextChange?.(examplePrompt);
+  }, [canUploadVideo, centered, fillExample, onTextChange]);
   useEffect(()=>{
     if(!currentConversationId || centered)return;
     const sceneIds=Object.keys(sceneEdits).filter(id=>sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
@@ -683,22 +697,23 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const selectedSceneIds = currentVideo?.segments.filter(scene => Object.hasOwn(sceneEdits, scene.id)).map(scene => scene.id) || [];
   const hasSceneEditContent = selectedSceneIds.some(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
   const submittedSceneIds = (discussing ? [] : selectedSceneIds).filter(id => sceneEdits[id]?.trim() || sceneEditImages[id]?.length);
-  const canSend = (text.trim().length > 0 || attachedFiles.some(f => !f.loading) || teachingAttachments.length > 0 || lockedAttachments.length > 0 || (!discussing && Boolean(annotationBatch?.annotations.length)) || (!discussing && hasSceneEditContent)) && !disabled && !dialogueStreaming && !awaitingVideoAccess && !selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading));
+  const canSend = !checkingClip && (!clip || (canUploadVideo && !!text.trim())) && (text.trim().length > 0 || attachedFiles.some(f => !f.loading) || teachingAttachments.length > 0 || lockedAttachments.length > 0 || (!discussing && Boolean(annotationBatch?.annotations.length)) || (!discussing && hasSceneEditContent)) && !disabled && !dialogueStreaming && !awaitingVideoAccess && !selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading));
   const homepagePromptChips = effectiveFormat === 'video'
     ? VIDEO_HOMEPAGE_PROMPT_GROUPS[homepagePromptGroupIndex % VIDEO_HOMEPAGE_PROMPT_GROUPS.length]
     : HOMEPAGE_PROMPT_GROUPS[homepagePromptGroupIndex % HOMEPAGE_PROMPT_GROUPS.length].map(prompt => ({ label: prompt, prompt }));
   const shouldShowHomepageExamples = false;
   const shouldShowHomepagePromptChips = Boolean(
-    centered
+    centered && !videoDraft
     && lockedAttachments.length === 0
     && teachingAttachments.length === 0
     && !appliedInspirationDraft
   );
   const teachingUsageGuidance = getTeachingUsageGuidance(teachingAttachments, !centered);
   const previewTeachingAttachment = teachingAttachments.find(item => item.id === previewTeachingAttachmentId) || null;
-  const hasMaterialContext = Boolean(teachingUsageGuidance || imageFiles.length > 0 || documentFiles.length > 0);
+  const hasMaterialContext = Boolean(clip || teachingUsageGuidance || imageFiles.length > 0 || documentFiles.length > 0);
 
   const materialUsagePlaceholder = (() => {
+    if (clip) return '请描述视频内容和播完后的互动。例如：视频里三个小朋友在聊天，播完请学生选出图图说过的话。';
     if (discussing && !currentVideo && selectedPartner==='classic') return '想讲哪篇古诗文？告诉我篇名、年级或这节课的重点。';
     if (discussing) return '聊聊课件想法，或询问当前课件的内容';
     if (teachingUsageGuidance) return teachingUsageGuidance.placeholder;
@@ -769,6 +784,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
     if (awaitingVideoAccess || useDialogueStream.getState().active[useConversationStore.getState().activeConversationId || '']) return;
     if (selectedSceneIds.some(id => sceneEditImages[id]?.some(image => image.loading))) return;
     const trimmed = text.trim();
+    if (checkingClip || (clip && !canUploadVideo)) return;
+    if (clip && !trimmed) { toast('请描述视频内容和播完后的互动'); textareaRef.current?.focus(); return; }
     const readyFiles = attachedFiles.filter(f => !f.loading);
     const annotationAttachments: UploadedAttachment[] = annotationBatch?.annotations
       .filter(annotation => Boolean(annotation.screenshotDataUrl))
@@ -780,6 +797,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         sourceTitle: `页面标注 ${annotation.id}：${annotation.text}`,
       })) || [];
     const readyAttachments: UploadedAttachment[] = [
+      ...(clip ? [clip] : []),
       ...lockedAttachments,
       ...readyFiles.map(({ id, type, name, url }) => ({ id, type, name, url, ...(currentVideo ? {sourceTitle:'本次修改参考材料（用途以修改意见为准）'} : {}) })),
       ...teachingAttachments,
@@ -862,6 +880,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           }
         : undefined,
     );
+    if (clip) resetClip(true);
     if (annotationPrompt) onClearAnnotationBatch?.();
     setText('');
     onTextChange?.('');
@@ -877,7 +896,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
       htmlModelId: 'gemini-3.1-pro',
       imageModelId: 'jimeng-5.0',
     });
-  }, [centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
+  }, [clip, checkingClip, canUploadVideo, resetClip, centered, discussing, isDiscussionChat, awaitingVideoAccess, text, attachedFiles, teachingAttachments, lockedAttachments, annotationBatch, sceneEdits, sceneEditImages, selectedSceneIds, submittedSceneIds, currentVideo, generationPreferences, effectiveFormat, disabled, onSend, onTextChange, onClearAnnotationBatch]);
 
   const applyHomepagePromptChip = useCallback((prompt: string, demoFixture?: 'wukong') => {
     const example = demoFixture === 'wukong' || prompt === VIDEO_EXAMPLE_PROMPT;
@@ -1089,15 +1108,24 @@ const ChatInput: React.FC<ChatInputProps> = ({
     e.target.value = '';
   };
 
+  const isVideoFile = (file: File) => file.type.startsWith('video/') || /\.mp4$/i.test(file.name);
   const handleDropUpload = (files: File[]) => {
     const imageFiles = files.filter(file => file.type.startsWith('image/'));
-    const documentFiles = files.filter(file => !file.type.startsWith('image/'));
+    const videos = files.filter(isVideoFile);
+    if (videos.length) void chooseClip(videos);
+    const documentFiles = files.filter(file => !file.type.startsWith('image/') && !videos.includes(file));
     if (imageFiles.length) addImageFiles(imageFiles);
     if (documentFiles.length) addDocumentFiles(documentFiles);
   };
 
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData.items;
+    const videos = Array.from(e.clipboardData.files).filter(isVideoFile);
+    if (videos.length) {
+      e.preventDefault();
+      void chooseClip(videos);
+      return;
+    }
     let hasFile = false;
 
     for (let i = 0; i < items.length; i++) {
@@ -1331,10 +1359,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
         {centered && (
           <div className="vc-format-choice" aria-hidden={videoAccessStatus === 'loading' || videoAccessStatus === 'error' || undefined}>
             {videoAccess && <>
-            <button type="button" className={'vc-format-toggle'+(effectiveFormat === 'video' ? ' active' : '')} aria-pressed={effectiveFormat === 'video'} onClick={() => {setFormat(effectiveFormat === 'video' ? 'h5' : 'video');useNextVersion.getState().setMode(modeKey,'generate');}}>
+            <button type="button" className={'vc-format-toggle'+(effectiveFormat === 'video' ? ' active' : '')} aria-pressed={effectiveFormat === 'video'} onClick={() => {if (videoDraft) { toast('请先移除视频，再切换课件类型'); return; } setFormat(effectiveFormat === 'video' ? 'h5' : 'video');useNextVersion.getState().setMode(modeKey,'generate');}}>
               <Film size={16}/><span>视频互动课件</span>{effectiveFormat === 'video' && <Check size={13}/>}
             </button>
-            <span className="vc-format-choice-hint">{effectiveFormat === 'video' ? '先用视频讲故事，再穿插互动练习' : '默认生成互动课件；选中后加入视频场景'}</span>
+            <span className="vc-format-choice-hint">{effectiveFormat === 'video' ? '可生成新视频，也可上传已有视频' : '默认生成互动课件；选中后加入视频场景'}</span>
             </>}
             {videoAccessStatus === 'loading' && <span className="vc-format-skeleton" aria-hidden="true" />}
             {videoAccessStatus === 'denied' && <span className="vc-format-description"><svg className="vc-courseware-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="15" height="17" rx="3" transform="rotate(-8 2 5)" fill="#CEDBE5" /><rect x="7" y="2" width="15" height="18" rx="3.5" fill="#9AAFC1" /><path d="M11 7h7M11 10h5" stroke="white" strokeWidth="1.4" strokeLinecap="round" /><rect x="11" y="13" width="3" height="3" rx=".8" fill="white" fillOpacity=".95" /><rect x="16" y="13" width="3" height="3" rx=".8" fill="white" fillOpacity=".55" /></svg><span><span className="vc-format-description-label">互动课件：</span>知识点游戏、知识讲解、演示教具、空间展示、课堂气氛...</span></span>}
@@ -1384,7 +1412,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           {centered && welcomeRobotUrl && <span className="agent-welcome-robot-anchor"><img className="agent-welcome-robot" src={welcomeRobotUrl} alt="" /></span>}
           {centered && (videoAccessStatus === 'loading' || videoAccessStatus === 'error') && <div className="agent-create-skeleton-input" aria-hidden="true"><span className="agent-create-skeleton-line" /><div className="agent-create-skeleton-tools"><span /><span /><i /><b /></div></div>}
           {isDraggingFiles && (
-            <div style={styles.dragHint}>松开即可上传图片、PDF、Word 或 MD 材料</div>
+            <div style={styles.dragHint}>松开即可上传图片、PDF、Word、MD{canUploadVideo && ' 或 MP4 视频'}</div>
           )}
           <div className="agent-chat-input-content">
           {lockedAttachments.length > 0 && (
@@ -1400,6 +1428,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
               ))}
             </div>
           )}
+          {clipCard}
+          {clip && <p className="uv-notice">原片播完后进入互动。AI 不会自动分析视频，请写明视频内容和玩法，也可附上参考图。</p>}
           {(centered || !currentVideo) && attachmentPreview}
 
           {teachingAttachments.length > 0 && (
@@ -1703,6 +1733,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 <Paperclip size={19} />
               </button>
 
+              {clipButton}
               <TeachingContentPicker
                 key={editingTeachingAttachment?.id || 'new-teaching-content'}
                 disabled={disabled}
@@ -1756,7 +1787,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 <GenerationModeDropdown
                   variant="input"
                   workMode={supportsDiscussion ? interactionMode : undefined}
-                  onWorkModeChange={mode => useNextVersion.getState().setMode(modeKey, mode)}
+                  onWorkModeChange={mode => { if (videoDraft && mode === 'discuss') { toast('请先移除视频，再切换到对话'); return; } useNextVersion.getState().setMode(modeKey, mode); }}
                   value={generationPreferences.generationModeId}
                   disabled={disabled}
                   onChange={modeId => {

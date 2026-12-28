@@ -689,16 +689,26 @@ applyStudioConfig=function(input){
  if(Array.isArray(input.audioPlans)){pauseCues();cuePlayers.clear();plannedAudio=input.audioPlans;}
 };
 applyStudioConfig(studioConfig);
-const teacherMode=studioParams.get('hostTools')==='13';
+const toolsMode=studioParams.get('hostTools');
+const teacherMode=toolsMode==='13'||toolsMode==='14';
+if(toolsMode==='off'){
+ const clean=document.createElement('style');
+ clean.textContent='.top-tools,#sceneNavBtn{display:none!important}';
+ document.head.appendChild(clean);
+}
 function activeTrack(){
  const v=['introVideo','missionVideo','outroVideo','moveInviteVideo'].map($).find(x=>x&&x.offsetParent!==null&&x.getAttribute('src'));
- return v||(voice.getAttribute('src')?voice:null);
+ return v&&!v.error?v:(voice.getAttribute('src')&&!voice.error?voice:null);
 }
 function toggleCurrent(replay){
  const track=activeTrack();
- if(!track){$('replayVoice').click();return;}
+ if(!track){if(!replay)$('replayVoice').click();return;}
+ if(replay){
+  pauseCues();stopEffect();tapAudio.pause();
+  if(track!==voice)voice.pause();
+ }
  if(replay||track.ended)track.currentTime=0;
- if(replay||track.paused)track.play().catch(()=>toast('请点击画面后再播放。'));
+ if(replay||track.paused)track.play().catch(err=>{if(err.name!=='AbortError')toast('请点击画面后再播放。');});
  else {track.pause();voice.pause();pauseCues();}
 }
 if(teacherMode){
@@ -707,9 +717,11 @@ if(teacherMode){
  document.head.appendChild(clean);
  function reportPlaying(){
    const t=activeTrack();
-   parent.postMessage({type:'courseware-playing',playing:!!t&&!t.paused&&!t.ended},location.origin);
+   parent.postMessage({type:'courseware-playing',canReplay:!!t,playing:!!t&&!t.paused&&!t.ended},location.origin);
  }
- ['play','pause','ended','emptied'].forEach(name=>document.addEventListener(name,reportPlaying,true));
+ ['play','pause','ended','emptied','loadedmetadata','error'].forEach(name=>document.addEventListener(name,reportPlaying,true));
+ new MutationObserver(reportPlaying).observe($('stage'),{attributeFilter:['data-phase']});
+ reportPlaying();
  document.addEventListener('keydown',event=>{
   if(event.repeat||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey||event.defaultPrevented||event.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))return;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Escape',' ','r','R'].includes(event.key)){
@@ -735,7 +747,7 @@ window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return;
  if(e.data?.type==='wukong-studio-pause'||e.data?.type==='pause-video-courseware'){document.querySelectorAll('video,audio').forEach(v=>v.pause());pauseCues();stopAudio();stopEffect();tapAudio.pause();return;}
  if(teacherMode&&e.data?.type==='wukong-studio-toggle-play'){toggleCurrent(false);return;}
- if(teacherMode&&e.data?.type==='wukong-studio-replay'){toggleCurrent(true);return;}
+ if(teacherMode&&e.data?.type==='wukong-studio-replay'){if(!e.data.sceneId||e.data.sceneId===sceneId())toggleCurrent(true);return;}
  if(e.data?.type==='wukong-studio-toggle-play'){const vids=Array.from(document.querySelectorAll('video')).filter(v=>v.offsetParent!==null&&v.getAttribute('src'));if(vids.length){const v=vids[0];if(v.paused)v.play().catch(()=>{});else v.pause();}return;}
  if(e.data?.type==='wukong-studio-toggle-subtitles'){studioConfig.subtitles=Boolean(e.data.subtitles);studioStyle.textContent=studioConfig.subtitles?'':'#cinema .subtitle-line,.mission-subtitle,.move-invite-subtitle,#introSubtitle,#introCaption,#missionSubtitle,#missionCaption,#arrivalCaption,#moveInviteCaption,#moveInviteSubtitle,#outroCaption,.spoken-subtitle{visibility:hidden!important}';return;}
  if(!teacherMode&&e.data?.type==='wukong-studio-mute-narration'){const m=Boolean(e.data.muted);document.querySelectorAll('audio').forEach(a=>{a.muted=m;});return;}

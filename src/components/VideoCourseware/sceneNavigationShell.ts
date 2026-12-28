@@ -13,6 +13,7 @@ export interface CoursewareSceneNavigation {
     defaultPosition?: 'bottom-right' | 'bottom-left' | 'top-right';
     defaultExpanded?: boolean;
     defaultSubtitles?: boolean;
+    showReplayButton?: boolean;
     showSubtitlesToggle?: boolean;
     showNarrationToggle?: boolean;
   };
@@ -52,7 +53,7 @@ export function buildCoursewareShellHTML(
         if(event.source===frame.contentWindow&&event.data&&event.data.type==='courseware-runtime-ready'){setupBeforeLoad=true;sendSetup();return;}
         if(nav&&event.source===frame.contentWindow&&event.data&&event.data.type===nav.activeMessageType&&nav.scenes.some(function(sc){return sc.id===event.data.sceneId;})){tools.active(event.data.sceneId);return;}
         if(tools&&event.source===frame.contentWindow&&event.data){
-          if(event.data.type==='courseware-playing')tools.playing(!!event.data.playing);
+          if(event.data.type==='courseware-playing'){tools.playing(!!event.data.playing);if(typeof event.data.canReplay==='boolean')tools.replayAvailable(event.data.canReplay);}
           if(event.data.type==='courseware-key')tools.key(event.data.key);
         }
         if(event.source===parent&&event.data&&event.data.type==='pause-video-courseware'){if(frame.contentWindow)frame.contentWindow.postMessage({type:config.pauseMessageType},origin);}

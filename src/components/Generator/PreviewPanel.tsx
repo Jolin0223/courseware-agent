@@ -270,6 +270,8 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const [videoResourcesOpen, setVideoResourcesOpen] = useState(false);
   const [coursewareSettingsVersion, setCoursewareSettingsVersion] = useState<number | null>(null);
   const [showSceneNavigation, setShowSceneNavigation] = useState(true);
+  const [showSubtitlesToggle, setShowSubtitlesToggle] = useState(true);
+  const [showReplayButton, setShowReplayButton] = useState(true);
   const videoProject = useVideoCoursewareStore(state => Object.values(state.projects).find(project => project.coursewareId === coursewareId));
   const [annotationModeOpen, setAnnotationModeOpen] = useState(false);
   const [annotations, setAnnotations] = useState<PreviewAnnotation[]>([]);
@@ -347,9 +349,15 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const supportsTeacherTools = videoProject?.workflowVersion === 5 && videoProject.fixtureId === 'wukong';
   const teacherSettingsBusy = Boolean(videoProject && (videoProject.phase !== 'ready' || videoProject.courseDraft?.status === 'generating' || Object.values(videoProject.sceneRevisions || {}).some(revision => revision.status === 'generating')));
   const canEditTeacherSettings = supportsTeacherTools && selectedVersion === latestVersion?.version && !isRemovedVersion;
+  const teacherOptionsChanged = (settings: import('../../data/videoCourseware/model').PlaybackSettings) =>
+    showSceneNavigation !== (settings.showSceneNavigation !== false) ||
+    showSubtitlesToggle !== (settings.teacherToolsConfig?.showSubtitlesToggle !== false) ||
+    showReplayButton !== (settings.teacherToolsConfig?.showReplayButton !== false);
   const openTeacherSettings = () => {
     if (!canEditTeacherSettings || teacherSettingsBusy || !videoProject) return;
     setShowSceneNavigation(videoProject.composition.showSceneNavigation !== false);
+    setShowSubtitlesToggle(videoProject.composition.teacherToolsConfig?.showSubtitlesToggle !== false);
+    setShowReplayButton(videoProject.composition.teacherToolsConfig?.showReplayButton !== false);
     setCoursewareSettingsVersion(videoProject.revision);
   };
   const saveTeacherSettings = () => {
@@ -364,8 +372,9 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
       toast('课件正在生成或修改中，请完成后再修改设置');
       return;
     }
-    if (showSceneNavigation === (current.composition.showSceneNavigation !== false)) return;
-    finishVideoProject(current.id, { ...current.composition, showSceneNavigation }, `${showSceneNavigation ? '显示' : '隐藏'}教师工具，保存为新版本。`, undefined, true);
+    if (!teacherOptionsChanged(current.composition)) return;
+    const teacherToolsConfig = { ...current.composition.teacherToolsConfig, showSubtitlesToggle, showReplayButton };
+    finishVideoProject(current.id, { ...current.composition, showSceneNavigation, teacherToolsConfig }, showSceneNavigation ? '已更新本课的教师工具设置。' : '已隐藏本课的教师工具。', undefined, true);
     setCoursewareSettingsVersion(null);
     toast('课件设置已保存为新版本');
   };
@@ -1115,13 +1124,20 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
       {coursewareSettingsVersion !== null && videoProject && (
         <VideoModal title="课件设置" onClose={() => setCoursewareSettingsVersion(null)} className="vc-courseware-settings-modal">
           <label className="vc-courseware-setting-row">
-            <span><strong>显示教师工具</strong><small>关闭后，课件中不显示教师工具入口。保存为新版本生效，历史版本保持原样。</small></span>
+            <span><strong>显示教师工具</strong><small>{showSceneNavigation ? '播放时默认收起，点箭头展开。' : '整条工具栏和目录入口均隐藏。可回到这里重新开启。'}</small></span>
             <input type="checkbox" role="switch" aria-label="显示教师工具" checked={showSceneNavigation} onChange={event => setShowSceneNavigation(event.target.checked)} />
             <span className="vc-courseware-setting-switch" aria-hidden="true" />
           </label>
+          {showSceneNavigation && <div className="vc-tool-options">
+            <strong>展开后显示的按钮</strong>
+            <label><input type="checkbox" checked={showSubtitlesToggle} onChange={e=>setShowSubtitlesToggle(e.target.checked)} />字幕</label>
+            <label><input type="checkbox" checked={showReplayButton} onChange={e=>setShowReplayButton(e.target.checked)} />重播</label>
+            <small>仅控制按钮显示。隐藏字幕按钮后，字幕仍按原设置显示。</small>
+          </div>}
+          <p className="vc-tools-note">仅对本课新版本生效，历史版本和已发布内容保持原样。</p>
           <div className="vc-actions">
             <button type="button" className="vc-btn" onClick={() => setCoursewareSettingsVersion(null)}>取消</button>
-            <button type="button" className="vc-btn primary" disabled={teacherSettingsBusy || coursewareSettingsVersion !== videoProject.revision || showSceneNavigation === (videoProject.composition.showSceneNavigation !== false)} onClick={saveTeacherSettings}>保存为新版本</button>
+            <button type="button" className="vc-btn primary" disabled={teacherSettingsBusy || coursewareSettingsVersion !== videoProject.revision || !teacherOptionsChanged(videoProject.composition)} onClick={saveTeacherSettings}>保存为新版本</button>
           </div>
         </VideoModal>
       )}

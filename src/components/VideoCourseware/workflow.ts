@@ -143,11 +143,14 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
    defaultPosition:composition.teacherToolsConfig?.defaultPosition||'bottom-right',
    defaultExpanded:Boolean(composition.teacherToolsConfig?.defaultExpanded),
    defaultSubtitles:composition.teacherToolsConfig?.defaultSubtitles??composition.subtitles!==false,
+   showReplayButton:composition.teacherToolsConfig?.showReplayButton!==false,
    showSubtitlesToggle:composition.teacherToolsConfig?.showSubtitlesToggle!==false,
    showNarrationToggle:composition.teacherToolsConfig?.showNarrationToggle!==false,
   },
  }:undefined;
- return buildCoursewareShellHTML(navigation?`${url}&hostNav=1&hostTools=13`:url,{type:'wukong-studio-config',composition:runtimeSettings(project,composition)},navigation,'wukong-studio-pause');
+ const managed=project.fixtureId==='wukong'&&project.workflowVersion===5;
+ const entry=managed?`${url}&hostNav=1&hostTools=${navigation?'14':'off'}`:url;
+ return buildCoursewareShellHTML(entry,{type:'wukong-studio-config',composition:runtimeSettings(project,composition)},navigation,'wukong-studio-pause');
 }
 function coursewareFor(p:VideoProject,html:string):Courseware{return {id:p.coursewareId,title:p.title,subject:p.subject,grade:p.grade,type:'视频互动课件',author:'我',publishTime:new Date().toLocaleString('sv-SE'),views:0,favorites:0,likes:0,isOwn:true,isPublished:false,resourceScope:'personal',videoProjectId:p.id,thumbnail:p.assets.find(a=>a.id==='cover')?.url,htmlContent:html};}
 export function finishVideoProject(id:string,composition?:PlaybackSettings,note?:string,sourceMessageId?:string,settingsOnly?:boolean){

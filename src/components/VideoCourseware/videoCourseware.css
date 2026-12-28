@@ -170,3 +170,10 @@
 @media(prefers-reduced-motion:reduce){
  .is-access-pending .vc-format-skeleton,.is-access-pending .agent-create-skeleton-input,.is-access-pending .agent-home-prompt-row::after{animation:none!important}
 }
+
+.vc-tool-options{background:#f4f8fe;border-radius:12px;padding:14px 16px;color:#263953;font-size:14px}
+.vc-tool-options strong,.vc-tool-options small{display:block}
+.vc-tool-options label{display:inline-flex;align-items:center;margin:12px 32px 10px 0;cursor:pointer}
+.vc-tool-options input{width:17px;height:17px;margin:0 7px 0 0;accent-color:#0878f9}
+.vc-tool-options small,.vc-tools-note{font-size:12px;line-height:1.6;color:#576a81}
+.vc-tools-note{margin:14px 0 0}

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Film, Play, RefreshCw, X } from 'lucide-react';
+import { Film, Play, X } from 'lucide-react';
 import { VideoModal } from '../Shared';
 import { timeLabel, useClipURL, type Original } from './media';
 import './originalClip.css';
 
-export default function OriginalClip({clip,onReplace,onRemove}: {clip: Original; onReplace?:()=>void; onRemove?:()=>void}) {
+export default function OriginalClip({clip,onRemove}: {clip: Original; onRemove?:()=>void}) {
   const url = useClipURL(clip);
   const [open,setOpen] = useState(false);
   const preview = useRef<HTMLVideoElement>(null);
@@ -24,7 +24,6 @@ export default function OriginalClip({clip,onReplace,onRemove}: {clip: Original;
       </span>
       <span className="uv-info"><b>{clip.name}</b><small>{unavailable ? '视频不可用，请重新选择' : timeLabel(clip.seconds)+' · '+(clip.bytes/1048576).toFixed(1)+' MB · 原片播放'}</small></span>
     </button>
-    {onReplace && <button type="button" className="uv-replace" onClick={onReplace}><RefreshCw size={13}/>更换</button>}
     {onRemove && <button type="button" className="uv-remove" aria-label="移除视频" onClick={onRemove}><X size={17}/></button>}
     {open && <VideoModal className="uv-viewer" title="视频预览" onClose={() => setOpen(false)}>
       <video ref={preview} src={url} controls playsInline/>

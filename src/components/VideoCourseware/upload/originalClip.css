@@ -1,8 +1,11 @@
-.uv-chip,.uv-add,.uv-open,.uv-replace,.uv-remove,.uv-check,.uv-warning{display:flex;align-items:center}
-.uv-chip button,.uv-add,.uv-upload button{border:0;background:transparent;cursor:pointer;font:inherit;padding:0;color:inherit}
-button.uv-add{border:1px solid #cadcf2;background:white;border-radius:9px;height:36px;white-space:nowrap;padding:0 11px;color:#435773;font-size:13px;font-weight:500}
-.uv-add svg,.uv-replace svg,.uv-check svg{margin-right:6px}
-button.uv-add:hover,.uv-chip button:hover{color:#087afa;border-color:#78b6ff;background:#edf6ff}
+.uv-add{position:relative}
+.uv-add:hover::after,html[data-input-modality="keyboard"] .uv-add:focus::after{content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:5px;padding:5px 9px;white-space:nowrap;pointer-events:none;border-radius:6px;background:#1e293b;color:white;font-size:12px;line-height:18px;z-index:3}
+.agent-chat-input-wrapper.is-centered .uv-add::after{bottom:auto;top:100%;margin:5px 0 0}
+.uv-upload + .uv-notice span{display:inline-block;max-width:100%}
+.uv-chip,.uv-open,.uv-remove,.uv-check,.uv-warning{display:flex;align-items:center}
+.uv-chip button,.uv-upload button{border:0;background:transparent;cursor:pointer;font:inherit;padding:0;color:inherit}
+.uv-check svg{margin-right:6px}
+.uv-chip button:hover{color:#087afa;background:#edf6ff}
 .uv-upload{margin:0 0 10px;max-width:100%}
 .uv-chip{font-size:13px;background:#f4f9ff;border:1px solid #dbeafe;padding:7px 9px 7px 7px;border-radius:12px;max-width:100%;width:fit-content;box-sizing:border-box;color:#263f60;text-align:left}
 .uv-chip .uv-open{min-width:0;border-radius:7px;text-align:left}
@@ -13,8 +16,7 @@ button.uv-add:hover,.uv-chip button:hover{color:#087afa;border-color:#78b6ff;bac
 .uv-info{min-width:0;padding:0 10px;line-height:1.65;display:flex;flex-direction:column}
 .uv-info b{font-size:14px;font-weight:600;max-width:265px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .uv-info small{color:#607692;font-size:12px}
-.uv-chip .uv-replace,.uv-chip .uv-remove{white-space:nowrap;margin-left:4px;padding:7px;color:#1478dd;border-radius:6px;font-size:13px}
-.uv-chip .uv-remove{color:#6b7c91}
+.uv-chip .uv-remove{margin-left:4px;padding:7px;color:#6b7c91;border-radius:6px}
 .uv-chip .uv-remove:hover{background:#ffe9ea;color:#b83c38}
 .uv-warning,.uv-check{font-size:13px;color:#ad4120;padding:4px 0}
 .uv-check{color:#3678bd}
@@ -24,7 +26,7 @@ button.uv-add:hover,.uv-chip button:hover{color:#087afa;border-color:#78b6ff;bac
 .uv-viewer p{overflow-wrap:anywhere;margin:10px 0 0;font-size:14px;color:#50637c}
 .uv-notice{font-size:13px;color:#526985;line-height:1.55;margin:0 0 8px}
 .uv-notice button{background:none;border:0;color:#1277db;cursor:pointer;padding:0 0 0 8px;font:inherit}
-@media(max-width:720px){button.uv-add{height:32px;padding:0 6px}.uv-still{width:58px;height:40px}.uv-chip .uv-replace svg{display:none}.uv-chip .uv-remove{padding:3px}.uv-info small{font-size:11px}.uv-info{padding:0 4px}}
+@media(max-width:720px){.uv-still{width:58px;height:40px}.uv-chip .uv-remove{padding:3px}.uv-info small{font-size:11px}.uv-info{padding:0 4px}}
 .uv-steps{display:flex;flex-wrap:wrap;margin:14px -6px 10px}
 .uv-steps section{flex:1 1 265px;margin:4px 6px;min-width:0;border-radius:12px;background:#f6f9fd;padding:14px;text-align:left}
 .uv-steps section>b{display:flex;align-items:center;font-weight:600;font-size:14px;margin-bottom:12px;color:#31445f}

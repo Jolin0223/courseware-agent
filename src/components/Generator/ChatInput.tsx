@@ -552,6 +552,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const sceneImageInputRef = useRef<HTMLInputElement>(null);
   const sceneImageTargetRef = useRef<string | null>(null);
   const dragFileIdRef = useRef<string | null>(null);
@@ -581,7 +582,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const selectedPartner = useNextVersion(s=>s.partners[modeKey]);
   const discussing = supportsDiscussion && interactionMode === 'discuss';
   const canUploadVideo = supportsDiscussion && !discussing && !currentVideo && !disabled && !dialogueStreaming;
-  const { clip, checking: checkingClip, choose: chooseClip, reset: resetClip, fillExample, button: clipButton, card: clipCard } = useOriginalClip(canUploadVideo);
+  const { clip, checking: checkingClip, choose: chooseClip, reset: resetClip, fillExample, card: clipCard } = useOriginalClip(canUploadVideo);
   const videoDraft = !!clip || checkingClip;
   const exampleLoaded = useRef(false);
   useEffect(() => {
@@ -1109,6 +1110,11 @@ const ChatInput: React.FC<ChatInputProps> = ({
   };
 
   const isVideoFile = (file: File) => file.type.startsWith('video/') || /\.mp4$/i.test(file.name);
+  const transferredFiles = (data: DataTransfer) => {
+    if (data.files.length) return Array.from(data.files);
+    // Some clipboard providers expose files only as DataTransferItems.
+    return Array.from(data.items).map(item => item.getAsFile()).filter((file): file is File => !!file);
+  };
   const handleDropUpload = (files: File[]) => {
     const imageFiles = files.filter(file => file.type.startsWith('image/'));
     const videos = files.filter(isVideoFile);
@@ -1120,7 +1126,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData.items;
-    const videos = Array.from(e.clipboardData.files).filter(isVideoFile);
+    const videos = transferredFiles(e.clipboardData).filter(isVideoFile);
     if (videos.length) {
       e.preventDefault();
       void chooseClip(videos);
@@ -1352,6 +1358,12 @@ const ChatInput: React.FC<ChatInputProps> = ({
   return (
     <>
       <style>{HOVER_CSS}</style>
+      {canUploadVideo && !clip && <input ref={videoInputRef} type="file" accept=".mp4,video/mp4" hidden aria-label="选择 MP4 视频"
+        onChange={e => {
+          const files = Array.from(e.currentTarget.files || []);
+          e.currentTarget.value = '';
+          if (files.length) void chooseClip(files);
+        }} />}
       <input ref={imageInputRef} type="file" accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif" multiple hidden onChange={handleImageSelect} />
       <input ref={sceneImageInputRef} type="file" multiple accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif" hidden onChange={handleSceneImageSelect} />
       <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain" multiple hidden onChange={handleFileSelect} />
@@ -1388,10 +1400,11 @@ const ChatInput: React.FC<ChatInputProps> = ({
             }
           }}
           onDrop={(e) => {
-            if (e.dataTransfer.files.length === 0) return;
+            const files = transferredFiles(e.dataTransfer);
+            if (!files.length) return;
             e.preventDefault();
             setIsDraggingFiles(false);
-            handleDropUpload(Array.from(e.dataTransfer.files));
+            handleDropUpload(files);
           }}
           style={{
             ...styles.container,
@@ -1429,7 +1442,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             </div>
           )}
           {clipCard}
-          {clip && <p className="uv-notice">原片播完后进入互动。AI 不会自动分析视频，请写明视频内容和玩法，也可附上参考图。</p>}
+          {clip && <p className="uv-notice">视频原片播完后进入互动。AI暂不会自动分析视频，请写明视频内容和玩法插入位置，<span>也可附上参考图供互动练习使用。</span></p>}
           {(centered || !currentVideo) && attachmentPreview}
 
           {teachingAttachments.length > 0 && (
@@ -1733,7 +1746,18 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 <Paperclip size={19} />
               </button>
 
-              {clipButton}
+              {canUploadVideo && !clip && (
+                <button
+                  type="button"
+                  className="ci-icon-btn uv-add"
+                  style={styles.iconBtn}
+                  disabled={checkingClip}
+                  onClick={() => videoInputRef.current?.click()}
+                  aria-label="上传视频"
+                >
+                  <Film size={19} />
+                </button>
+              )}
               <TeachingContentPicker
                 key={editingTeachingAttachment?.id || 'new-teaching-content'}
                 disabled={disabled}

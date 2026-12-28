@@ -36,24 +36,57 @@ async function run() {
   };
   try {
     await page.goto(entry, {waitUntil:'networkidle'});
-    await button('上传视频').waitFor();
+    const add = button('上传视频');
+    await add.waitFor();
+    assert.equal(await add.innerText(), '');
+    assert.deepEqual(await add.evaluate(el => [el.offsetWidth, el.offsetHeight]), [32, 32]);
     await shot('01-上传入口');
+    await add.hover();
+    assert.match(await add.evaluate(el => getComputedStyle(el, '::after').content), /上传视频/);
+    await shot('01b-悬停提示');
     const input = page.getByLabel('选择 MP4 视频');
     const expectError = text => page.locator('.uv-warning').filter({hasText:text}).waitFor();
+    const transfer = async type => {
+      const field = page.locator('textarea:visible').first();
+      await field.focus();
+      await field.evaluate(async (el, eventType) => {
+        const data = new DataTransfer();
+        const mp4 = await fetch('/video-demo/v4/S02-role-voiced-captioned-v4.mp4').then(res => res.blob());
+        data.items.add(new File([mp4], eventType + '.mp4', {type:'video/mp4'}));
+        if (eventType === 'paste') {
+          el.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, bubbles:true, cancelable:true}));
+        } else {
+          for (const name of ['dragenter', 'dragover', 'drop']) {
+            el.dispatchEvent(new DragEvent(name, {dataTransfer:data, bubbles:true, cancelable:true}));
+          }
+        }
+      }, type);
+    };
     await input.setInputFiles({...file,name:'测试.mov'});
     await expectError('请上传 MP4');
     await input.setInputFiles({...file,buffer:Buffer.alloc(0)});
     await expectError('文件为空');
-    await input.setInputFiles({...file,name:'预备.MP4'});
-    await button('预览视频 预备.MP4').waitFor();
-    assert(await button(/^发送，/).isDisabled());
     await input.setInputFiles({...file,buffer:Buffer.from('invalid')});
     await expectError('无法播放');
-    await button('预览视频 预备.MP4').waitFor();
+    await transfer('drop');
+    await button('预览视频 drop.mp4').waitFor();
+    assert(await button(/^发送，/).isDisabled());
+    await transfer('paste');
+    await expectError('请先移除再上传');
+    await button('预览视频 drop.mp4').waitFor();
     await button('移除视频').click();
-    await button('上传视频').waitFor();
-    await input.setInputFiles(file);
+    await transfer('paste');
+    await button('预览视频 paste.mp4').waitFor();
+    assert.equal(await page.locator('textarea:visible').first().inputValue(), '');
+    await button('移除视频').click();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), add.click()]);
+    await chooser.setFiles(file);
     await button('预览视频 一起去旅行.mp4').waitFor();
+    assert.equal(await page.locator('.uv-chip button').count(), 2);
+    assert.equal(await page.locator('.uv-add').count(), 0);
+    assert.equal(await page.locator('.uv-upload + .uv-notice').textContent(),
+      '视频原片播完后进入互动。AI暂不会自动分析视频，请写明视频内容和玩法插入位置，也可附上参考图供互动练习使用。');
+    console.log('PASS icon, file chooser, drop, paste, duplicate guard, remove and notice');
     await shot('02-添加原片');
     await button(/预览视频/).click();
     await page.waitForFunction(() => document.querySelector('.uv-viewer video')?.currentTime > 0.25);

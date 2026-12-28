@@ -1,4 +1,4 @@
-/* TeacherTools 1.4 | ES5 | One 1920 x 1080 canvas per document.
+/* TeacherTools 1.5 | ES5 | One 1920 x 1080 canvas per document.
  * Mount with {scenes:[{id,title}],onAction:function(action,data){...}}.
  * Call active(id) and playing(boolean) from real lesson events. Call destroy() on unload.
  * Replay (cb-icon-retry), menu, play, pause, back, next, sound and mute use the final cb-skin-candy SVGs from icon.css.
@@ -81,9 +81,17 @@
         applyBarClass();
         function buttons(cfg){
           var edge=bar.offsetLeft+bar.offsetWidth;
+          menuBtn.hidden=cfg.showMenuButton===false;
+          prevBtn.hidden=cfg.showPreviousButton===false;
+          playBtn.hidden=cfg.showPlayButton===false;
+          nextBtn.hidden=cfg.showNextButton===false;
           replayBtn.hidden=cfg.showReplayButton===false;
           subBtn.hidden=cfg.showSubtitlesToggle===false;
           muteBtn.hidden=!nav.narrationSeparable||cfg.showNarrationToggle===false;
+          // A malformed or incompatible configuration must not leave an empty toolbar.
+          if(menuBtn.hidden&&prevBtn.hidden&&playBtn.hidden&&nextBtn.hidden&&replayBtn.hidden&&subBtn.hidden&&muteBtn.hidden){
+            menuBtn.hidden=false;
+          }
           if(!root.hidden){
             if(pos&&side==='right')pos.x=edge-bar.offsetWidth;
             viewportChanged();
@@ -178,5 +186,5 @@
       };
       canvas.teacherTools=api;return api;
   }
-  global.TeacherTools={mount:mount,version:'1.4'};
+  global.TeacherTools={mount:mount,version:'1.5'};
 })(window);

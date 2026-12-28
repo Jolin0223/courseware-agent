@@ -13,6 +13,10 @@ export interface CoursewareSceneNavigation {
     defaultPosition?: 'bottom-right' | 'bottom-left' | 'top-right';
     defaultExpanded?: boolean;
     defaultSubtitles?: boolean;
+    showMenuButton?: boolean;
+    showPreviousButton?: boolean;
+    showPlayButton?: boolean;
+    showNextButton?: boolean;
     showReplayButton?: boolean;
     showSubtitlesToggle?: boolean;
     showNarrationToggle?: boolean;

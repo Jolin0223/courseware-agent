@@ -14,7 +14,7 @@ const openingVersion=(project:VideoProject)=>{
 export function teacherMediaCapabilities(project?: VideoProject) {
   return {
     hasIndependentSubtitles: project?.hasIndependentSubtitles ?? (project?.fixtureId === 'wukong' && project.workflowVersion === 5),
-    narrationSeparable: project?.fixtureId !== 'wukong' && project?.narrationSeparable === true,
+    hasCourseAudio: project?.hasCourseAudio ?? (project?.fixtureId === 'wukong'),
   };
 }
 

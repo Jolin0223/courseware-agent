@@ -746,6 +746,17 @@ if(teacherMode){
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return;
  if(e.data?.type==='wukong-studio-pause'||e.data?.type==='pause-video-courseware'){document.querySelectorAll('video,audio').forEach(v=>v.pause());pauseCues();stopAudio();stopEffect();tapAudio.pause();return;}
+ if(teacherMode&&e.data?.type==='wukong-studio-mute-course'){
+  muted=Boolean(e.data.muted);
+  [voice,effect,tapAudio].forEach(a=>{a.muted=muted;});
+  cuePlayers.forEach(a=>{a.muted=muted;});
+  // Cave loops are silent. Never re-enable a video track replaced by planned audio.
+  ['missionVideo','moveInviteVideo','outroVideo','introVideo'].forEach(id=>{
+   const video=$(id);
+   video.muted=muted||(id==='introVideo'&&!media.introHasNarration)||plannedAudio.some(p=>p.scene===videoScene(video));
+  });
+  return;
+ }
  if(teacherMode&&e.data?.type==='wukong-studio-toggle-play'){toggleCurrent(false);return;}
  if(teacherMode&&e.data?.type==='wukong-studio-replay'){if(!e.data.sceneId||e.data.sceneId===sceneId())toggleCurrent(true);return;}
  if(e.data?.type==='wukong-studio-toggle-play'){const vids=Array.from(document.querySelectorAll('video')).filter(v=>v.offsetParent!==null&&v.getAttribute('src'));if(vids.length){const v=vids[0];if(v.paused)v.play().catch(()=>{});else v.pause();}return;}

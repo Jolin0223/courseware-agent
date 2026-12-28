@@ -355,7 +355,7 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const capabilities = teacherMediaCapabilities(videoProject ?? undefined);
   const unavailableReasons: Partial<Record<keyof TeacherToolsConfig, string>> = {
     showSubtitlesToggle: capabilities.hasIndependentSubtitles ? undefined : '无独立字幕',
-    showNarrationToggle: capabilities.narrationSeparable ? undefined : '已混音',
+    showSoundToggle: capabilities.hasCourseAudio ? undefined : '无声音',
   };
   const availableButtons = teacherButtonOptions.filter(o => !unavailableReasons[o.key]);
   const teacherOptionsChanged = (settings: PlaybackSettings) =>

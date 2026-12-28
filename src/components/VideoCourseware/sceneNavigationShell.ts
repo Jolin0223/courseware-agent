@@ -6,8 +6,8 @@ export interface CoursewareSceneNavigation {
   chapters: Array<{ title: string; sceneIds: string[] }>;
   navigateMessageType: string;
   activeMessageType: string;
-  /** Only true when every narration track in the lesson can be muted independently of character dialogue. */
-  narrationSeparable?: boolean;
+  /** The sound button mutes all course output, including mixed video. */
+  hasCourseAudio?: boolean;
   /** Controlled host configuration editable via R1 revision agent or courseware settings. */
   teacherToolsConfig?: {
     defaultPosition?: 'bottom-right' | 'bottom-left' | 'top-right';
@@ -19,7 +19,7 @@ export interface CoursewareSceneNavigation {
     showNextButton?: boolean;
     showReplayButton?: boolean;
     showSubtitlesToggle?: boolean;
-    showNarrationToggle?: boolean;
+    showSoundToggle?: boolean;
   };
 }
 

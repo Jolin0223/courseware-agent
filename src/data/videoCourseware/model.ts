@@ -29,7 +29,7 @@ export interface TeacherToolsConfig {
   showNextButton?: boolean;
   showReplayButton?: boolean;
   showSubtitlesToggle?: boolean;
-  showNarrationToggle?: boolean;
+  showSoundToggle?: boolean;
 }
 export interface PlaybackSettings { subtitles:boolean; soundEffects:boolean; showSceneNavigation?:boolean; teacherToolsConfig?:TeacherToolsConfig; overlays:Record<string,{offsetY:number;scale:number}>; assetOverrides:Record<string,string>; }
 export interface VideoPublicationTarget { id:string;name:string;currentVersion:string;urlLabel:string;resourceScope?:'group'|'school'|'personal';schoolName?:string;subject?:string; }
@@ -45,7 +45,7 @@ export interface SceneGenerationJob { id:string; key:string; status:'queued'|'ge
 export interface VideoProject {
  // Playback capabilities belong to the lesson, independently of user preferences.
  hasIndependentSubtitles?:boolean;
- narrationSeparable?:boolean;
+ hasCourseAudio?:boolean;
  // 'reviewed' is retained for old local drafts; only 'edited' is displayed.
  sceneReviews?:Record<string,{status:'reviewed'|'edited';savedAt:string}>;
  courseDraft?:{messageId?:string;baseVersion:number;snapshot:WorkflowSnapshot;composition:PlaybackSettings;sceneIds:string[];instruction?:string;status:'draft'|'generating'|'failed';startedAt?:number;error?:string};

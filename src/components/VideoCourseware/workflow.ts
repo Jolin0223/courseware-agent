@@ -139,7 +139,7 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
   theme:'wukong' as const,
   scenes:project.segments.map(scene=>({id:scene.id,title:scene.title})),
   chapters:project.chapters?.map(chapter=>({title:chapter.title,sceneIds:chapter.segmentIds}))||[],
-  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',narrationSeparable:capabilities.narrationSeparable,
+  navigateMessageType:'wukong-studio-navigate',activeMessageType:'courseware-scene-change',hasCourseAudio:capabilities.hasCourseAudio,
   teacherToolsConfig:{
    defaultPosition:composition.teacherToolsConfig?.defaultPosition||'bottom-right',
    defaultExpanded:Boolean(composition.teacherToolsConfig?.defaultExpanded),
@@ -150,7 +150,7 @@ export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSe
    showNextButton:composition.teacherToolsConfig?.showNextButton!==false,
    showReplayButton:composition.teacherToolsConfig?.showReplayButton!==false,
    showSubtitlesToggle:capabilities.hasIndependentSubtitles&&composition.teacherToolsConfig?.showSubtitlesToggle!==false,
-   showNarrationToggle:composition.teacherToolsConfig?.showNarrationToggle!==false,
+   showSoundToggle:composition.teacherToolsConfig?.showSoundToggle!==false,
   },
  }:undefined;
  const managed=project.fixtureId==='wukong'&&project.workflowVersion===5;

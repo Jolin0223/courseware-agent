@@ -43,10 +43,12 @@ export function buildCoursewareShellHTML(
           data.type=action==='navigate'?nav.navigateMessageType:'wukong-studio-'+action;
           if(frame.contentWindow)frame.contentWindow.postMessage(data,origin);
         };
+        // Do not accept navigation before the lesson installs its message listener.
         tools=TeacherTools.mount(nav);
+        tools.visible(false);
       }
       var setupBeforeLoad=false;
-      function sendSetup(){if(frame.contentWindow)frame.contentWindow.postMessage(config.setupMessage,origin);}
+      function sendSetup(){if(frame.contentWindow)frame.contentWindow.postMessage(config.setupMessage,origin);if(tools)tools.visible(true);}
       frame.addEventListener('load',function(){if(!setupBeforeLoad)sendSetup();setupBeforeLoad=false;});
       window.addEventListener('message',function(event){
         if(event.origin!==origin)return;

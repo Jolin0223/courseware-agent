@@ -1,3 +1,5 @@
+import {originalIn} from './upload/media';
+import {uploadedFixture} from './upload/lesson';
 import {assignBrands} from '../../data/videoCourseware/brandVoices';
 import { adaptLesson, resolveReading } from '../../data/videoCourseware/teachingPlan';
 import { videoVoices } from '../../data/videoCourseware/voiceCatalog';
@@ -83,7 +85,7 @@ export function confirmVideoPlan(id:string):boolean{
  })});
  if(p.workflowRuns?.['video-plan'])store.update(id,{workflowSnapshots:{...p.workflowSnapshots,[p.workflowRuns['video-plan']]:{assets:p.assets,segments:p.segments,speakers:p.speakers,shots:p.shots,readyAssetIds:p.readyAssetIds,chapters:p.chapters,readySceneIds:p.readySceneIds,readyPageIds:p.readyPageIds}}});
  store.update(id,{readySceneIds:[],readyPageIds:[],sceneJobs:undefined,sceneAssemblyStarts:{}});
- if(!store.start(id,p.workflowVersion===5?'scenes':'video'))return false;
+ if(!store.start(id,p.fixtureId==='uploaded'?'assembly':p.workflowVersion===5?'scenes':'video'))return false;
  useConversationStore.getState().addUserMessage(p.conversationId,p.workflowVersion===5?'全部场景方案已确认，开始生成视频互动课件。':'视频方案已确认，开始生成视频。');
  ensureWorkflowMessage(store.projects[id],'production');
  useConversationStore.getState().setWaitingForUserAction(p.conversationId,false);
@@ -92,9 +94,10 @@ export function confirmVideoPlan(id:string):boolean{
 export function startVideoProject(conversationId:string,request:string,attachments:UploadedAttachment[],preferences:GenerationPreferences){
  const includeSample=/雨字头|悟空借芭蕉扇/.test(request);
  attachments=attachments.filter(a=>a.teachingSource?.type!=='classic-text'&&(includeSample||!a.id.startsWith('video-example-page-')));
- const fixture=adaptLesson(createFixture(request,attachments,preferences),request,attachments),id=`video-${conversationId}`;
+ const original=originalIn(attachments);
+ const fixture=original?uploadedFixture(original,request,attachments):adaptLesson(createFixture(request,attachments,preferences),request,attachments),id=`video-${conversationId}`;
  const resolved=autoResolvePromptAssets(request,attachments);
- const roles=matchingRoles(request);
+ const roles=original?[]:matchingRoles(request);
  const ipBindings=roles.map(role=>{
   const fixed=releasedFor(role);
   const fallback=videoVoices.find(v=>v.name===(role.id==='pax'?'小男孩':role.id==='dongdong'?'探索女孩':'萌趣角色'));
@@ -135,7 +138,8 @@ export function startVideoProject(conversationId:string,request:string,attachmen
 export function buildVideoLessonHTML(project:VideoProject,composition:PlaybackSettings=project.composition){
  const url=runtimeURL(project,composition);if(!url)return '';
  const capabilities=teacherMediaCapabilities(project);
- const navigation=project.fixtureId==='wukong'&&project.workflowVersion===5&&project.segments.length>1&&composition.showSceneNavigation!==false?{
+ const hasTools=project.fixtureId==='wukong'||project.fixtureId==='uploaded';
+ const navigation=hasTools&&project.workflowVersion===5&&project.segments.length>1&&composition.showSceneNavigation!==false?{
   theme:'wukong' as const,
   scenes:project.segments.map(scene=>({id:scene.id,title:scene.title})),
   chapters:project.chapters?.map(chapter=>({title:chapter.title,sceneIds:chapter.segmentIds}))||[],
@@ -276,7 +280,7 @@ export function useVideoJobs(){
 
 export function confirmOutline(id:string):boolean {
  const store=useVideoCoursewareStore.getState(),p=store.projects[id];
- if(p.phase!=='plan'||outlineIssues(p).length||resolveReading(p.request).question||p.ipBindings?.some(b=>!b.voiceId&&p.speakers.some(s=>s.ipRoleId===b.ipRoleId)))return false;
+ if(p.phase!=='plan'||outlineIssues(p).length||(p.fixtureId!=='uploaded'&&resolveReading(p.request).question)||p.ipBindings?.some(b=>!b.voiceId&&p.speakers.some(s=>s.ipRoleId===b.ipRoleId)))return false;
  store.update(id,compileOutline(p));
  useConversationStore.getState().addUserMessage(p.conversationId,'教学大纲已确认，开始规划场景并准备图片和音频。');
  ensureWorkflowMessage(store.projects[id],'assets');
@@ -320,6 +324,12 @@ function advanceOutlineFlow(p:VideoProject,now:number){
  }
  if(ratio<1)return;
  if(job.kind==='plan'){store.update(p.id,{phase:'plan',job:undefined});useConversationStore.getState().setWaitingForUserAction(p.conversationId,true);}
+ else if(job.kind==='scene-planning'&&p.fixtureId==='uploaded'){
+  // The uploaded MP4 is already complete. Only the H5 uses the editable demo resources.
+  store.update(p.id,{readyAssetIds:p.assets.map(a=>a.id),shots:[],approvedMaterialsKey:materialsKey(p),phase:'assets-review',job:undefined});
+  ensureWorkflowMessage(store.projects[p.id],'video-plan');
+  useConversationStore.getState().setWaitingForUserAction(p.conversationId,true);
+ }
  else if(job.kind==='scene-planning')store.start(p.id,'images');
  else if(job.kind==='images')store.start(p.id,'audio');
  else if(job.kind==='audio'){

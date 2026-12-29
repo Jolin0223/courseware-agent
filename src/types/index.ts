@@ -373,11 +373,13 @@ export interface VisualStyleRegenerationRequest {
   regenerationMode?: 'courseware-regeneration' | 'image-texture-only';
 }
 
-export type UploadedAttachmentType = 'image' | 'document' | 'html' | TeachingContentSourceType;
+export type UploadedAttachmentType = 'video' | 'image' | 'document' | 'html' | TeachingContentSourceType;
 
 export interface UploadedAttachment {
   id: string;
   type: UploadedAttachmentType;
+  seconds?: number;
+  bytes?: number;
   name: string;
   url?: string;
   locked?: boolean;

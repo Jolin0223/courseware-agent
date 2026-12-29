@@ -52,7 +52,7 @@ export function SceneDeliveryList({project,complete=false,version=project.revisi
   <div className="vc-result-scene-list vc-delivery-list" role="region" aria-label="按教学顺序排列的场景" tabIndex={0} onWheel={handoffNestedScroll}>{project.segments.map((scene,i)=><div className="vc-result-scene" data-delivery-scene={scene.id} key={scene.id}>
    <span className="vc-order">{i+1}</span>
    <span className="vc-result-scene-copy"><b>{scene.title}</b><SceneKindBadge kind={scene.kind}/></span>
-   <div className="vc-scene-row-actions">{complete&&<><button className="vc-text-btn" onClick={()=>setSelected(scene.id)}><Play size={13}/>预览</button><button className="vc-text-btn" disabled={latest&&busy} onClick={()=>setEditing(scene.id)}><PencilLine size={13}/>{latest?'修改':'查看方案'}</button></>}{latest&&current?.courseDraft?.sceneIds.includes(scene.id)&&<small className="vc-draft-marker">已保存修改</small>}</div>
+   <div className="vc-scene-row-actions">{complete&&<><button className="vc-text-btn" onClick={()=>setSelected(scene.id)}><Play size={13}/>预览</button>{!(project.fixtureId==='uploaded'&&scene.id==='original')&&<button className="vc-text-btn" disabled={latest&&busy} onClick={()=>setEditing(scene.id)}><PencilLine size={13}/>{latest?'修改':'查看方案'}</button>}</>}{latest&&current?.courseDraft?.sceneIds.includes(scene.id)&&<small className="vc-draft-marker">已保存修改</small>}</div>
   </div>)}</div>
   </div>
   {complete&&latest&&current&&<CourseDraftBar project={current}/>}
@@ -71,17 +71,19 @@ export default function SceneDeliveryCard({project,children,demoElapsedMs}:{proj
  const stopped=project.phase==='paused';
  const jobElapsed=project.job?Math.max(0,(stopped?0:now-project.job.start)+project.job.elapsed):0;
  // Preserve the common demo clock when its internal job moves from scenes (14s) to assembly (15s).
- const elapsed=demoElapsedMs??(jobElapsed+(project.job?.kind==='assembly'?14000:0));
- const percent=project.phase==='ready'?100:Math.min(99,Math.max(0,Math.floor(elapsed/GENERATION_DEMO_DURATION*99)));
+ const uploaded=project.fixtureId==='uploaded';
+ const elapsed=demoElapsedMs??(jobElapsed+(!uploaded&&project.job?.kind==='assembly'?14000:0));
+ const duration=uploaded&&project.job?project.job.duration:GENERATION_DEMO_DURATION;
+ const percent=project.phase==='ready'?100:Math.min(99,Math.max(0,Math.floor(elapsed/duration*99)));
  const step=percent===100?4:Math.min(3,Math.floor(percent/25));
  const rows=[
-  {title:'视频片段生成',active:'正在生成场景视频',complete:'视频片段已就绪',pending:'按已确认的场景方案生成视频'},
+  uploaded?{title:'使用上传视频',active:'准备原片',complete:'已保留原片画面和声音',pending:'直接使用原片'}:{title:'视频片段生成',active:'正在生成场景视频',complete:'视频片段已就绪',pending:'按已确认的场景方案生成视频'},
   {title:'互动课件编排',active:'正在串联视频、讲解与互动练习',complete:'整课页面与互动已编排完成',pending:'将视频与互动内容编排为完整课件'},
   {title:'交互与音画校验',active:'正在核对场景串联、字幕与素材引用',complete:'场景串联与资源校验已完成',pending:'核对场景切换、字幕配置与素材完整性'},
   {title:'课件打包',active:'正在整理课件资源，即将可以预览',complete:'视频互动课件已生成',pending:'装配运行配置、校验资源并打包'},
  ];
  return <section className="vc-card vc-delivery-card">
-  <div className="vc-card-header"><div><h3><Layers size={17}/>生成整体视频互动课件</h3><p>整体视频互动课件预计约 10–30 分钟内生成，可离开当前会话，稍后返回查看。</p></div></div>
+  <div className="vc-card-header"><div><h3><Layers size={17}/>生成整体视频互动课件</h3><p>{uploaded?'保留原片，正在组装视频和片后互动。':'整体视频互动课件预计约 10–30 分钟内生成，可离开当前会话，稍后返回查看。'}</p></div></div>
   <div className="vc-progress-track" role="progressbar" aria-label="视频互动课件生成进度" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%',transition:percent===100?'none':undefined}}/></div>
   <ol className="vc-generation-steps" aria-label="课件生成阶段">{rows.map((row,i)=>{
    const complete=i<step,active=i===step&&!complete;

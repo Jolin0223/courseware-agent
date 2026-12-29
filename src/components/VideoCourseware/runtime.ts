@@ -1,3 +1,4 @@
+import { playbackData } from './upload/lesson';
 import { sceneChanged } from '../../data/videoCourseware/outline';
 import type { PlaybackSettings, VideoProject } from '../../data/videoCourseware/model';
 import { getRuntime, wukongFixture, legacyWukongFixture } from '../../data/videoCourseware/fixtures';
@@ -14,11 +15,12 @@ const openingVersion=(project:VideoProject)=>{
 export function teacherMediaCapabilities(project?: VideoProject) {
   return {
     hasIndependentSubtitles: project?.hasIndependentSubtitles ?? (project?.fixtureId === 'wukong' && project.workflowVersion === 5),
-    hasCourseAudio: project?.hasCourseAudio ?? (project?.fixtureId === 'wukong'),
+    hasCourseAudio: project?.hasCourseAudio ?? (project?.fixtureId === 'wukong' || project?.fixtureId === 'uploaded'),
   };
 }
 
 export function runtimeSettings(project:VideoProject, settings:PlaybackSettings) {
+  if (project.fixtureId === 'uploaded') return playbackData(project,settings);
   if (project.fixtureId !== 'wukong') return settings;
   const baseline=project.segments.some(s=>s.sourceContent)?wukongFixture:legacyWukongFixture;
   const hero=getHeroAvatarUrl(project.ipBindings);
@@ -55,6 +57,7 @@ export function runtimeSettings(project:VideoProject, settings:PlaybackSettings)
   };
 }
 export function runtimeURL(project:VideoProject, settings:PlaybackSettings, scene=project.segments[0]?.id||'cover', inspect=false) {
+  if(project.fixtureId==='uploaded')return location.origin+'/?uploadedLesson=1';
   const entry=getRuntime(project.fixtureId);
   if(!entry)return undefined;
   const runtimeEntry=(project.workflowVersion||0)>=4?entry.replace('index.html',project.workflowVersion===5?(document.querySelector('script[src*="/assets/legacy.js"]')?'lesson-v5-legacy.html':'lesson-v5.html'):'lesson-v4.html'):entry;
@@ -68,5 +71,5 @@ export function runtimeURL(project:VideoProject, settings:PlaybackSettings, scen
   return `${location.origin}${deployedEntry}?${params}`;
 }
 export function sendRuntimeSettings(target:Window|null|undefined,project:VideoProject,settings:PlaybackSettings) {
-  if(project.fixtureId==='wukong')target?.postMessage({type:'wukong-studio-config',composition:runtimeSettings(project,settings)},location.origin);
+  if(project.fixtureId==='wukong'||project.fixtureId==='uploaded')target?.postMessage({type:'wukong-studio-config',composition:runtimeSettings(project,settings)},location.origin);
 }

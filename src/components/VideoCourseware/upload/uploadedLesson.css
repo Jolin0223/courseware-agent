@@ -1,0 +1,25 @@
+.uv-lesson,.uv-screen,.uv-question,.uv-screen video{width:100%;height:100%;overflow:hidden}
+.uv-lesson{position:fixed;inset:0;left:0;top:0;background:#101726;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+.uv-lesson button{cursor:pointer;font-family:inherit;border:0}
+.uv-lesson button:disabled{cursor:default}
+.uv-screen video{object-fit:contain;cursor:pointer;background:black}
+.uv-screen[hidden]{display:none}
+.uv-screen button,.uv-screen p{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white}
+.uv-screen button{display:grid;place-items:center;width:7vw;height:7vw;border-radius:50%;background:rgba(17,39,77,.8);box-shadow:0 0 0 .3vw #ffffffb3}
+.uv-screen button svg{width:3vw;height:3vw;margin-left:.4vw}
+.uv-screen p{background:#101726;padding:1em;font-size:2vw}
+.uv-question{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#d6f0ff,#e2faf6 72%,#fff4cb);color:#173767}
+.uv-art{width:35%;margin-right:4vw}
+.uv-art img{width:100%;max-height:42vw;object-fit:contain;border-radius:2.2vw}
+.uv-exercise{width:45%;border-radius:2.2vw;padding:2.5vw 3vw;background:#fff;box-shadow:0 .4vw 0 #b8d9ef,0 2vw 4vw #468fbb24;max-height:84%;overflow:auto}
+.uv-exercise strong{font-size:1.45vw;line-height:1.3;color:#1877c6}
+.uv-exercise h1{font-size:2.7vw;color:#173767;margin:.75vw 0 1.4vw;line-height:1.35;overflow-wrap:break-word}
+.uv-answers button{margin-top:.9vw;font-size:2.1vw;font-weight:600;line-height:1.4;border-radius:1vw;color:#204270;background:#f1f7ff;padding:.7vw 1.2vw;width:100%;display:flex;align-items:center;border:.12vw solid #d9e9fc;white-space:normal;word-break:break-word;text-align:left}
+.uv-answers button:not(:disabled):hover{border-color:#45a4fc}
+.uv-answers span{display:inline-block;color:#3977bd;font-size:1.65vw;margin-right:1.4vw}
+.uv-answers button.is-correct{background:#d3fbea;color:#0a7952;border-color:#22c388}
+.uv-answers svg{width:2vw;height:2vw;margin-left:auto}
+.uv-answers button.is-wrong{background:#fff1de;border-color:#f6ab55}
+.uv-response{min-height:2.5vw;margin-top:1.2vw;font-size:1.6vw;font-weight:600}
+.uv-exercise .uv-again{display:flex;align-items:center;padding:.25vw;background:none;color:#2176ce;font-size:1.45vw}
+.uv-again svg{width:1.55vw;height:1.55vw;margin-right:.5vw}

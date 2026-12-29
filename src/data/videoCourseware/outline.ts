@@ -41,6 +41,9 @@ export function compileOutline(p:VideoProject):Partial<VideoProject>{
  const chapters=p.chapters||[];
  const segments=chapters.flatMap(c=>{
   const existing=c.segmentIds.map(id=>p.segments.find(s=>s.id===id)).filter((s):s is VideoSegment=>Boolean(s));
+  if(p.fixtureId==='uploaded'&&existing[0]?.id==='practice'){
+   return [{...existing[0],chapterId:c.id,content:c.content,purpose:c.content,interaction:c.content}];
+  }
   if(existing.length && (!c.sourceContent || c.content===c.sourceContent))return existing.map(s=>({...s,chapterId:c.id,chapter:c.title,content:s.content||initialSceneContent(s,p.fixtureId)}));
   return [{id:'scene-'+c.id,chapterId:c.id,chapter:c.title,title:c.title,kind:'h5' as const,content:c.content,purpose:c.content,interaction:'阅读内容后继续',next:'继续学习',seconds:0,dialogue:'',speakerId:'narrator',visual:c.content,transition:'阅读后继续'}];
  });

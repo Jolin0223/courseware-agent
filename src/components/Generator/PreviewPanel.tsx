@@ -349,7 +349,7 @@ export default function PreviewPanel({ coursewareId, initialVersion, onClose, on
   const canUpdateCurrentDraft = hasPublishedTargets && latestVersion && selectedVersion === latestVersion.version && isUnpublishedVersion;
 
   // The existing teacher-tool adapter belongs to the video lesson runtime.
-  const supportsTeacherTools = videoProject?.workflowVersion === 5 && videoProject.fixtureId === 'wukong';
+  const supportsTeacherTools = videoProject?.workflowVersion === 5 && ['wukong','uploaded'].includes(videoProject.fixtureId);
   const teacherSettingsBusy = Boolean(videoProject && (videoProject.phase !== 'ready' || videoProject.courseDraft?.status === 'generating' || Object.values(videoProject.sceneRevisions || {}).some(revision => revision.status === 'generating')));
   const canEditTeacherSettings = supportsTeacherTools && selectedVersion === latestVersion?.version && !isRemovedVersion;
   const capabilities = teacherMediaCapabilities(videoProject ?? undefined);

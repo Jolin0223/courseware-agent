@@ -1,0 +1,41 @@
+.uv-add{position:relative}
+.uv-add:hover::after,html[data-input-modality="keyboard"] .uv-add:focus::after{content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:5px;padding:5px 9px;white-space:nowrap;pointer-events:none;border-radius:6px;background:#1e293b;color:white;font-size:12px;line-height:18px;z-index:3}
+.agent-chat-input-wrapper.is-centered .uv-add::after{bottom:auto;top:100%;margin:5px 0 0}
+.uv-upload + .uv-notice span{display:inline-block;max-width:100%}
+.uv-chip,.uv-open,.uv-remove,.uv-check,.uv-warning{display:flex;align-items:center}
+.uv-chip button,.uv-upload button{border:0;background:transparent;cursor:pointer;font:inherit;padding:0;color:inherit}
+.uv-check svg{margin-right:6px}
+.uv-chip button:hover{color:#087afa;background:#edf6ff}
+.uv-upload{margin:0 0 10px;max-width:100%}
+.uv-chip{font-size:13px;background:#f4f9ff;border:1px solid #dbeafe;padding:7px 9px 7px 7px;border-radius:12px;max-width:100%;width:fit-content;box-sizing:border-box;color:#263f60;text-align:left}
+.uv-chip .uv-open{min-width:0;border-radius:7px;text-align:left}
+.uv-open:disabled{cursor:default}
+.uv-still{position:relative;display:flex;align-items:center;justify-content:center;width:84px;height:48px;flex-shrink:0;background:#334d72;border-radius:7px;overflow:hidden;color:white}
+.uv-still video{position:absolute;width:100%;height:100%;object-fit:cover;opacity:.87}
+.uv-still svg{position:relative;filter:drop-shadow(0 1px 4px #334155)}
+.uv-info{min-width:0;padding:0 10px;line-height:1.65;display:flex;flex-direction:column}
+.uv-info b{font-size:14px;font-weight:600;max-width:265px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uv-info small{color:#607692;font-size:12px}
+.uv-chip .uv-remove{margin-left:4px;padding:7px;color:#6b7c91;border-radius:6px}
+.uv-chip .uv-remove:hover{background:#ffe9ea;color:#b83c38}
+.uv-warning,.uv-check{font-size:13px;color:#ad4120;padding:4px 0}
+.uv-check{color:#3678bd}
+.uv-upload .uv-warning button,.uv-check button{display:flex;padding:5px 9px}
+.vc-modal.uv-viewer{width:84vw;max-width:830px}
+.uv-viewer video{width:100%;max-height:66vh;display:block;background:#0f172a;border-radius:10px}
+.uv-viewer p{overflow-wrap:anywhere;margin:10px 0 0;font-size:14px;color:#50637c}
+.uv-notice{font-size:13px;color:#526985;line-height:1.55;margin:0 0 8px}
+.uv-notice button{background:none;border:0;color:#1277db;cursor:pointer;padding:0 0 0 8px;font:inherit}
+@media(max-width:720px){.uv-still{width:58px;height:40px}.uv-chip .uv-remove{padding:3px}.uv-info small{font-size:11px}.uv-info{padding:0 4px}}
+.uv-steps{display:flex;flex-wrap:wrap;margin:14px -6px 10px}
+.uv-steps section{flex:1 1 265px;margin:4px 6px;min-width:0;border-radius:12px;background:#f6f9fd;padding:14px;text-align:left}
+.uv-steps section>b{display:flex;align-items:center;font-weight:600;font-size:14px;margin-bottom:12px;color:#31445f}
+.uv-steps section i{background:#dfedff;color:#1178e2;font-size:12px;font-style:normal;border-radius:6px;padding:3px 7px;margin-right:8px}
+.uv-steps section>small{display:block;font-size:12px;line-height:1.6;color:#607691;margin-top:5px}
+.uv-steps .uv-chip{background:#fff}
+.uv-steps textarea{width:100%;resize:none;border:1px solid #d6e1ef;border-radius:8px;background:white;padding:8px 10px;font:inherit;font-size:14px;line-height:1.6;color:#243b57}
+.uv-steps textarea:focus{outline:1px solid #1780ff}
+.uv-scene{display:flex;align-items:center;flex-wrap:wrap;padding:10px 14px}
+.uv-scene>.vc-order{margin-right:12px}
+.uv-scene .uv-chip{max-width:88%}
+.uv-scene .uv-notice{width:100%;padding:8px 0 0 36px;margin:0}

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import UploadedLesson from './components/VideoCourseware/upload/UploadedLesson';
 import { initAgentTheme } from './theme';
 
 initAgentTheme();
@@ -23,6 +24,6 @@ if (typeof window !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {new URLSearchParams(location.search).get('uploadedLesson')==='1' ? <UploadedLesson/> : <App />}
   </StrictMode>
 );
